@@ -1,0 +1,103 @@
+MediRoom — Modelagem Orientada a Objetos
+
+Sobre esta contribuição
+
+Esta etapa do MediRoom implementa a modelagem orientada a objetos responsável por representar os recursos hospitalares e suas movimentações de reserva.
+
+O objetivo é garantir o controle de disponibilidade dos recursos e registrar corretamente os ciclos de retirada e devolução.
+
+Tecnologias utilizadas
+
+* TypeScript
+* Node.js
+* tsx
+* Node.js Test Runner
+
+Estrutura dos arquivos
+
+src/
+├── modelos/
+│   ├── RecursoHospitalar.ts
+│   └── MovimentacaoReserva.ts
+└── testes/
+    └── modelos.test.ts
+
+1. RecursoHospitalar
+
+A classe RecursoHospitalar representa um recurso do hospital, como uma sala cirúrgica ou um equipamento médico.
+
+Informações representadas:
+
+* ID do recurso;
+* Nome;
+* Código de patrimônio;
+* Tipo (SALA ou EQUIPAMENTO);
+* Disponibilidade.
+
+Métodos principais
+
+* reservar(): altera o estado do recurso para indisponível. Impede uma nova reserva caso ele já esteja em uso.
+* liberar(): altera o estado para disponível. Impede a liberação caso o recurso já esteja disponível.
+
+O atributo de disponibilidade é privado, garantindo o encapsulamento do estado do objeto.
+
+2. MovimentacaoReserva
+
+A classe MovimentacaoReserva representa a utilização de um recurso hospitalar.
+
+Informações representadas:
+
+* ID da movimentação;
+* Recurso associado;
+* Responsável pela utilização;
+* Procedimento;
+* Data e hora da retirada;
+* Data e hora da devolução.
+
+Regras implementadas
+
+* Validação das informações obrigatórias;
+* Associação da movimentação a um recurso;
+* Reserva do recurso durante a criação da movimentação;
+* Registro da devolução;
+* Liberação do recurso após a devolução;
+* Impedimento de devolução duplicada;
+* Validação das datas da movimentação.
+
+Uma movimentação sem data de devolução representa uma utilização ainda ativa.
+
+3. Testes
+
+Foram implementados testes automatizados para verificar as regras das classes.
+
+Os testes verificam:
+
+1. Criação de recurso disponível;
+2. Reserva de um recurso;
+3. Bloqueio de reserva de recurso indisponível;
+4. Liberação de recurso reservado;
+5. Criação de movimentação;
+6. Registro de devolução e liberação do recurso;
+7. Bloqueio de devolução duplicada.
+
+Resultado dos testes: 7 aprovados e 0 falhas na execução realizada.
+
+4. Como executar os testes
+
+Instale as dependências:
+
+npm install
+
+Execute a verificação de tipos:
+
+npm run typecheck
+
+Execute os testes:
+
+npm test
+
+5. Objetivo da implementação
+
+Disponibilizar modelos e regras de negócio para apoiar o desenvolvimento das funcionalidades de checkout, check-in e histórico de movimentações do MediRoom.
+
+Esta contribuição corresponde à etapa de modelagem orientada a objetos do projeto.
