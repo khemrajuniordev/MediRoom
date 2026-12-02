@@ -7,7 +7,7 @@ nome VARCHAR(120) NOT NULL,
 patrimonio VARCHAR(50) NOT NULL UNIQUE,
 tipo VARCHAR(20) NOT NULL CHECK(tipo IN ('SALA', 'EQUIPAMENTO')),
 disponivel BOOLEAN NOT NULL DEFAULT true
-)
+);
 
 CREATE TABLE reservas (
 id SERIAL PRIMARY KEY,
@@ -16,7 +16,7 @@ responsavel VARCHAR(120) NOT NULL,
 procedimento VARCHAR(160) NOT NULL,
 data_retirada TIMESTAMP NOT NULL DEFAULT now(),
 data_devolucao TIMESTAMP NULL
-)
+);
 
 CREATE UNIQUE INDEX protecao_de_reserva
   ON reservas (recurso_id)
