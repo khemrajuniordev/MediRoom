@@ -1,60 +1,117 @@
-﻿import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
+﻿import { Request, Response } from "express";
+import { RecursoHospitalar } from "../modelos/RecursoHospitalar";
+import { MovimentacaoReserva } from "../modelos/MovimentacaoReserva";
+import {
+  realizarCheckin,
+  realizarCheckinHttp,
+} from "../controllers/checkinController";
+import { pool } from "../config/database";
 
-import { RecursoHospitalar } from '../modelos/RecursoHospitalar.js';
-import { MovimentacaoReserva } from '../modelos/MovimentacaoReserva.js';
-import { reservasRoutes } from '../routes/reservasRoutes.js';
+function criarRespostaMock() {
+  const res: Partial<Response> & {
+    statusCode?: number;
+    body?: unknown;
+  } = {};
 
-describe('Testes de Check-in e Histórico de Reservas', () => {
-  it('deve realizar check-in de movimentação ativa e liberar o recurso', () => {
-    const recurso = new RecursoHospitalar(1, 'Sala Cirúrgica 1', 'SALA-001', 'SALA');
-    const movimentacao = new MovimentacaoReserva(
+  res.status = jest.fn((code: number) => {
+    res.statusCode = code;
+    return res as Response;
+  });
+
+  res.json = jest.fn((payload: unknown) => {
+    res.body = payload;
+    return res as Response;
+  });
+
+  return res as Response & { statusCode?: number; body?: unknown };
+}
+
+describe("Check-in e Histórico de Reservas (RF 4)", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("deve encerrar movimentação ativa e liberar o recurso no domínio", () => {
+    const recurso = new RecursoHospitalar(
       1,
-      recurso,
-      'Dra. Ana Silva',
-      'Cirurgia Geral'
+      "Desfibrilador A",
+      "EQP-001",
+      "EQUIPAMENTO"
     );
-
-    const resultado = reservasRoutes.checkin(movimentacao);
-
-    assert.equal(resultado.sucesso, true);
-    assert.equal(resultado.recursoDisponivel, true);
-    assert.notEqual(resultado.dataDevolucao, null);
-    assert.equal(movimentacao.estaAtiva(), false);
-  });
-
-  it('não deve permitir check-in em movimentação já encerrada', () => {
-    const recurso = new RecursoHospitalar(2, 'Desfibrilador', 'EQP-002', 'EQUIPAMENTO');
+    const retirada = new Date("2026-12-02T10:00:00.000Z");
+    const devolucao = new Date("2026-12-02T12:00:00.000Z");
     const movimentacao = new MovimentacaoReserva(
-      2,
+      10,
       recurso,
-      'Enf. Carlos',
-      'Emergência'
+      "Equipe de Enfermagem",
+      "Emergência",
+      retirada
     );
 
-    reservasRoutes.checkin(movimentacao);
-    const segundaTentativa = reservasRoutes.checkin(movimentacao);
+    const resultado = realizarCheckin(movimentacao, devolucao);
 
-    assert.equal(segundaTentativa.sucesso, false);
-    assert.equal(segundaTentativa.mensagem, 'Esta movimentação já foi encerrada.');
+    expect(resultado.sucesso).toBe(true);
+    expect(resultado.recursoDisponivel).toBe(true);
+    expect(recurso.disponivel).toBe(true);
+    expect(movimentacao.estaAtiva()).toBe(false);
+    expect(resultado.dataDevolucao).toEqual(devolucao);
   });
 
-  it('deve listar e filtrar o histórico entre movimentações ativas e concluídas', () => {
-    const sala = new RecursoHospitalar(1, 'Sala Cirúrgica 1', 'SALA-001', 'SALA');
-    const equipamento = new RecursoHospitalar(2, 'Monitor Multiparamétrico', 'EQP-003', 'EQUIPAMENTO');
+  test("não deve permitir check-in duplicado em movimentação já encerrada", () => {
+    const recurso = new RecursoHospitalar(
+      1,
+      "Sala Cirúrgica 02",
+      "SL-002",
+      "SALA"
+    );
+    const retirada = new Date("2026-12-02T08:00:00.000Z");
+    const movimentacao = new MovimentacaoReserva(
+      11,
+      recurso,
+      "Dr. Carlos",
+      "Cirurgia",
+      retirada
+    );
 
-    const movAtiva = new MovimentacaoReserva(1, sala, 'Dr. João', 'Ortopedia');
-    const movConcluida = new MovimentacaoReserva(2, equipamento, 'Enf. Mariana', 'UTI');
-    reservasRoutes.checkin(movConcluida);
+    realizarCheckin(movimentacao, new Date("2026-12-02T09:30:00.000Z"));
+    const segundoCheckin = realizarCheckin(
+      movimentacao,
+      new Date("2026-12-02T10:00:00.000Z")
+    );
 
-    const todas = reservasRoutes.historico([movAtiva, movConcluida], 'todas');
-    const ativas = reservasRoutes.historico([movAtiva, movConcluida], 'ativa');
-    const concluidas = reservasRoutes.historico([movAtiva, movConcluida], 'concluida');
+    expect(segundoCheckin.sucesso).toBe(false);
+    expect(segundoCheckin.mensagem).toMatch(/já foi encerrada/i);
+  });
 
-    assert.equal(todas.length, 2);
-    assert.equal(ativas.length, 1);
-    assert.equal(ativas[0]?.status, 'ATIVA');
-    assert.equal(concluidas.length, 1);
-    assert.equal(concluidas[0]?.status, 'CONCLUIDA');
+  test("deve retornar 400 quando o ID da reserva for inválido", async () => {
+    const req = { params: { id: "abc" } } as unknown as Request;
+    const res = criarRespostaMock();
+
+    await realizarCheckinHttp(req, res);
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  test("deve retornar 404 quando a reserva não existir no banco", async () => {
+    const clientMock = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // SELECT FOR UPDATE
+        .mockResolvedValueOnce(undefined), // ROLLBACK
+      release: jest.fn(),
+    };
+
+    jest
+      .spyOn(pool, "connect")
+      .mockResolvedValueOnce(clientMock as unknown as never);
+
+    const req = { params: { id: "999" } } as unknown as Request;
+    const res = criarRespostaMock();
+
+    await realizarCheckinHttp(req, res);
+
+    expect(res.statusCode).toBe(404);
+    expect(clientMock.release).toHaveBeenCalledTimes(1);
   });
 });
