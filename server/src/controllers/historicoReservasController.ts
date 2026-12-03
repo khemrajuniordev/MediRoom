@@ -1,6 +1,6 @@
 ﻿import { Request, Response } from "express";
 import { QueryResultRow } from "pg";
-import { pool } from "../config/database";
+import { pool } from "../conexao";
 
 export interface ItemHistoricoReserva {
   id: number;
@@ -40,16 +40,20 @@ const FILTROS_VALIDOS: readonly FiltroStatus[] = [
  * e aplica filtro opcional por status diretamente na consulta SQL.
  * Rota: GET /api/reservas?status=todas|ativa|concluida
  */
-export async function listarReservas(req: Request, res: Response) {
+export async function listarReservas(
+  req: Request,
+  res: Response
+): Promise<void> {
   const statusInformado =
     typeof req.query.status === "string"
       ? req.query.status.trim().toLowerCase()
       : "todas";
 
   if (!FILTROS_VALIDOS.includes(statusInformado as FiltroStatus)) {
-    return res.status(400).json({
+    res.status(400).json({
       erro: 'Parâmetro "status" inválido. Utilize "todas", "ativa" ou "concluida".',
     });
+    return;
   }
 
   const filtroStatus = statusInformado as FiltroStatus;
@@ -95,10 +99,10 @@ export async function listarReservas(req: Request, res: Response) {
       })
     );
 
-    return res.status(200).json(historico);
+    res.status(200).json(historico);
   } catch (erro) {
     console.error("Erro ao listar histórico de reservas:", erro);
-    return res
+    res
       .status(500)
       .json({ erro: "Erro interno ao buscar o histórico de reservas." });
   }

@@ -1,6 +1,6 @@
 ﻿import { Request, Response } from "express";
 import { PoolClient, QueryResultRow } from "pg";
-import { pool } from "../config/database";
+import { pool } from "../conexao";
 import { MovimentacaoReserva } from "../modelos/MovimentacaoReserva";
 import { RecursoHospitalar } from "../modelos/RecursoHospitalar";
 
@@ -93,13 +93,22 @@ function hidratarMovimentacaoAtiva(row: ReservaComRecursoRow): MovimentacaoReser
  * Handler HTTP para realizar o check-in de uma reserva ativa no PostgreSQL.
  * Rota: PATCH /api/reservas/:id/checkin
  */
-export async function realizarCheckinHttp(req: Request, res: Response) {
-  const reservaId = Number(req.params.id);
+export async function realizarCheckinHttp(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const idRaw = req.params.id;
+  const reservaId = parseInt(String(idRaw), 10);
 
-  if (!Number.isInteger(reservaId) || reservaId <= 0) {
-    return res
+  if (
+    String(reservaId) !== String(idRaw).trim() ||
+    !Number.isInteger(reservaId) ||
+    reservaId <= 0
+  ) {
+    res
       .status(400)
       .json({ erro: "O ID da reserva deve ser um número inteiro positivo." });
+    return;
   }
 
   let client: PoolClient;
@@ -108,9 +117,10 @@ export async function realizarCheckinHttp(req: Request, res: Response) {
     client = await pool.connect();
   } catch (erro) {
     console.error("Erro ao conectar ao banco de dados no check-in:", erro);
-    return res
+    res
       .status(500)
       .json({ erro: "Não foi possível conectar ao banco de dados." });
+    return;
   }
 
   try {
@@ -138,16 +148,18 @@ export async function realizarCheckinHttp(req: Request, res: Response) {
 
     if (consulta.rows.length === 0) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ erro: "Reserva não encontrada." });
+      res.status(404).json({ erro: "Reserva não encontrada." });
+      return;
     }
 
     const linha = consulta.rows[0];
 
     if (linha.data_devolucao !== null) {
       await client.query("ROLLBACK");
-      return res
+      res
         .status(409)
         .json({ erro: "Esta movimentação já foi encerrada." });
+      return;
     }
 
     const movimentacao = hidratarMovimentacaoAtiva(linha);
@@ -155,7 +167,8 @@ export async function realizarCheckinHttp(req: Request, res: Response) {
 
     if (!resultado.sucesso || !resultado.dataDevolucao) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ erro: resultado.mensagem });
+      res.status(409).json({ erro: resultado.mensagem });
+      return;
     }
 
     // Persiste a devolução e a liberação do recurso na mesma transação
@@ -171,7 +184,7 @@ export async function realizarCheckinHttp(req: Request, res: Response) {
 
     await client.query("COMMIT");
 
-    return res.status(200).json({
+    res.status(200).json({
       id: movimentacao.id,
       recursoId: movimentacao.recurso.id,
       recursoNome: movimentacao.recurso.nome,
@@ -192,7 +205,7 @@ export async function realizarCheckinHttp(req: Request, res: Response) {
     }
 
     console.error("Erro ao processar check-in HTTP:", erro);
-    return res
+    res
       .status(500)
       .json({ erro: "Erro interno ao realizar o check-in." });
   } finally {
