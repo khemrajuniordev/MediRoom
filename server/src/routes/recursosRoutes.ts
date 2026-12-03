@@ -7,11 +7,12 @@ import {
 
 const router = Router();
 
-// Recursos
+// Com o prefixo montado no server.ts, estes caminhos viram
+// GET /api/recursos e POST /api/recursos.
 router.get("/recursos", listarRecursos);
 router.post("/recursos", cadastrarRecurso);
 
-// Movimentacao de retirada
+// POST /api/reservas/checkout inicia a retirada de um recurso.
 router.post("/reservas/checkout", checkout);
 
 export default router;

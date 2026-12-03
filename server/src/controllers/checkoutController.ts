@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { PoolClient, QueryResultRow } from "pg";
 import { pool } from "../config/database";
+import { MovimentacaoReserva } from "../modelos/MovimentacaoReserva";
 import { RecursoHospitalar } from "../modelos/RecursoHospitalar";
 
 interface RecursoRow extends QueryResultRow {
@@ -11,6 +12,16 @@ interface RecursoRow extends QueryResultRow {
     disponivel: boolean;
 }
 
+interface ReservaRow extends QueryResultRow {
+    id: number;
+    recurso_id: number;
+    responsavel: string;
+    procedimento: string;
+    data_retirada: Date;
+    data_devolucao: Date | null;
+}
+
+// Converte a linha do PostgreSQL para a entidade e valida o tipo antes de usa-la.
 function criarRecurso(row: RecursoRow): RecursoHospitalar {
     if (row.tipo !== "SALA" && row.tipo !== "EQUIPAMENTO") {
         throw new Error("Tipo de recurso invalido retornado pelo banco.");
@@ -25,6 +36,7 @@ function criarRecurso(row: RecursoRow): RecursoHospitalar {
     );
 }
 
+// Serializa explicitamente o getter disponivel junto com os dados do recurso.
 function representarRecurso(recurso: RecursoHospitalar) {
     return {
         id: recurso.id,
@@ -38,6 +50,7 @@ function representarRecurso(recurso: RecursoHospitalar) {
 // GET /api/recursos
 export async function listarRecursos(_req: Request, res: Response) {
     try {
+        // Le os registros, hidrata os modelos e devolve uma resposta JSON.
         const resultado = await pool.query<RecursoRow>(
             "SELECT * FROM recursos_hospitalares ORDER BY id"
         );
@@ -54,6 +67,7 @@ export async function listarRecursos(_req: Request, res: Response) {
 export async function cadastrarRecurso(req: Request, res: Response) {
     const { nome, patrimonio, tipo } = req.body;
 
+    // Valida o corpo antes de executar qualquer INSERT.
     if (
         typeof nome !== "string" || !nome.trim() ||
         typeof patrimonio !== "string" || !patrimonio.trim() ||
@@ -65,6 +79,7 @@ export async function cadastrarRecurso(req: Request, res: Response) {
     }
 
     try {
+        // Parametros $1-$3 mantem os valores separados do SQL.
         const resultado = await pool.query<RecursoRow>(
             `INSERT INTO recursos_hospitalares (nome, patrimonio, tipo)
              VALUES ($1, $2, $3) RETURNING *`,
@@ -93,6 +108,7 @@ export async function cadastrarRecurso(req: Request, res: Response) {
 export async function checkout(req: Request, res: Response) {
     const { recurso_id, responsavel, procedimento } = req.body;
 
+    // Valida os dados de entrada antes de abrir uma conexao com o banco.
     if (!Number.isInteger(recurso_id) || recurso_id <= 0) {
         return res.status(400).json({ erro: "recurso_id deve ser um inteiro positivo" });
     }
@@ -112,8 +128,10 @@ export async function checkout(req: Request, res: Response) {
     }
 
     try {
+        // A mesma conexao e mantida durante toda a transacao.
         await client.query("BEGIN");
 
+        // Bloqueia a linha ate COMMIT/ROLLBACK para serializar checkouts do recurso.
         const busca = await client.query<RecursoRow>(
             "SELECT * FROM recursos_hospitalares WHERE id = $1 FOR UPDATE",
             [recurso_id]
@@ -124,34 +142,59 @@ export async function checkout(req: Request, res: Response) {
             return res.status(404).json({ erro: "Recurso nao encontrado" });
         }
 
+        // Hidrata o modelo com o estado persistido e recusa recurso ocupado.
         const recurso = criarRecurso(busca.rows[0]);
         if (!recurso.disponivel) {
             await client.query("ROLLBACK");
             return res.status(409).json({ erro: "Recurso indisponivel no momento" });
         }
 
-        const reserva = await client.query(
+        // O banco gera o ID e data_retirada; a linha ainda nao esta confirmada.
+        const reserva = await client.query<ReservaRow>(
             `INSERT INTO reservas (recurso_id, responsavel, procedimento)
              VALUES ($1, $2, $3) RETURNING *`,
             [recurso_id, responsavel.trim(), procedimento.trim()]
         );
 
-        await client.query(
-            "UPDATE recursos_hospitalares SET disponivel = false WHERE id = $1",
-            [recurso_id]
+        // A movimentacao recebe o ID/data do banco. Seu construtor chama
+        // recurso.reservar(), aplicando a regra OO de indisponibilidade.
+        const movimentacao = new MovimentacaoReserva(
+            reserva.rows[0].id,
+            recurso,
+            reserva.rows[0].responsavel,
+            reserva.rows[0].procedimento,
+            reserva.rows[0].data_retirada
         );
 
+        // Persiste o estado definido pela entidade antes de confirmar a reserva.
+        await client.query(
+            "UPDATE recursos_hospitalares SET disponivel = $1 WHERE id = $2",
+            [movimentacao.recurso.disponivel, recurso_id]
+        );
+
+        // Confirma INSERT e UPDATE juntos; nenhum deles fica salvo isoladamente.
         await client.query("COMMIT");
-        return res.status(201).json(reserva.rows[0]);
+        return res.status(201).json({
+            ...reserva.rows[0],
+            data_retirada: movimentacao.dataRetirada,
+        });
     } catch (erro) {
+        // Qualquer erro antes do COMMIT desfaz a reserva e a mudanca de status.
         try {
             await client.query("ROLLBACK");
         } catch (erroRollback) {
             console.error(erroRollback);
         }
         console.error(erro);
+        if (
+            typeof erro === "object" && erro !== null &&
+            "code" in erro && erro.code === "23505"
+        ) {
+            return res.status(409).json({ erro: "O recurso ja possui uma reserva ativa" });
+        }
         return res.status(500).json({ erro: "Erro ao realizar check-out" });
     } finally {
+        // Devolve a conexao ao pool mesmo quando a operacao falha.
         client.release();
     }
 }
