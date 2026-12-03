@@ -1,23 +1,17 @@
-﻿import { MovimentacaoReserva } from '../modelos/MovimentacaoReserva.js';
-import {
-  realizarCheckin,
-  ResultadoCheckin,
-} from '../controllers/checkinController.js';
-import {
-  FiltroStatusReserva,
-  ItemHistoricoReserva,
-  listarHistoricoReservas,
-} from '../controllers/historicoReservasController.js';
+﻿import { Router, Request, Response } from "express";
+import { realizarCheckinHttp } from "../controllers/checkinController";
+import { listarReservas } from "../controllers/historicoReservasController";
 
-export const reservasRoutes = {
-  checkin(movimentacao: MovimentacaoReserva, dataDevolucao?: Date): ResultadoCheckin {
-    return realizarCheckin(movimentacao, dataDevolucao);
-  },
+const router = Router();
 
-  historico(
-    movimentacoes: MovimentacaoReserva[],
-    filtroStatus: FiltroStatusReserva = 'todas'
-  ): ItemHistoricoReserva[] {
-    return listarHistoricoReservas(movimentacoes, filtroStatus);
-  },
-};
+// Lista movimentações de reservas ativas e concluídas (GET /api/reservas)
+router.get("/", (req: Request, res: Response) => {
+  void listarReservas(req, res);
+});
+
+// Realiza o check-in de uma reserva e libera o recurso (PATCH /api/reservas/:id/checkin)
+router.patch("/:id/checkin", (req: Request, res: Response) => {
+  void realizarCheckinHttp(req, res);
+});
+
+export default router;

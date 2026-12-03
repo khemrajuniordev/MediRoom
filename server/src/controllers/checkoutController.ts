@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { PoolClient, QueryResultRow } from "pg";
-import { pool } from "../config/database";
+import { pool } from "../conexao";
 import { MovimentacaoReserva } from "../modelos/MovimentacaoReserva";
 import { RecursoHospitalar } from "../modelos/RecursoHospitalar";
 
