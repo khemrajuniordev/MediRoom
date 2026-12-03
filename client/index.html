@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediRoom</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== TELA INICIAL ===== -->
+  <div id="page-home" class="page active">
+    <div class="landing-wrap">
+      <header class="landing-header">
+        <span class="brand">Medi<strong>Room</strong></span>
+      </header>
+
+      <section class="landing-hero">
+        <div class="landing-text">
+          <h1>Gestão de salas e equipamentos médicos</h1>
+          <p>Reserve consultórios, acompanhe inventário e evite conflitos de agenda — tudo em um só lugar.</p>
+          <div class="landing-actions">
+            <button class="btn btn-primary" onclick="goTo('page-register')">Criar conta</button>
+            <button class="btn btn-outline" onclick="goTo('page-login')">Entrar</button>
+            <button class="btn btn-demo" onclick="goTo('page-dashboard')">▶ Experimentar dashboard</button>
+          </div>
+        </div>
+
+        <div class="landing-stats">
+          <div class="stat-card">
+            <span class="stat-number">121</span>
+            <span class="stat-label">Equipamentos</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number">89</span>
+            <span class="stat-label">Disponíveis</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number">30</span>
+            <span class="stat-label">Em uso</span>
+          </div>
+          <div class="stat-card stat-alert">
+            <span class="stat-number">2</span>
+            <span class="stat-label">Faltando</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <p>&copy; 2025 MediRoom &mdash; contato@mediroom.local</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===== CADASTRO ===== -->
+  <div id="page-register" class="page">
+    <div class="auth-wrap">
+      <div class="auth-box">
+        <span class="brand">Medi<strong>Room</strong></span>
+        <h2>Criar conta</h2>
+        <p class="auth-sub">Preencha os dados para acessar o sistema.</p>
+
+        <form class="auth-form" onsubmit="handleRegister(event)">
+          <label for="reg-name">Nome completo</label>
+          <input id="reg-name" type="text" placeholder="Dr. João Silva" required />
+
+          <label for="reg-crm">CRM / Cargo</label>
+          <input id="reg-crm" type="text" placeholder="CRM-SP 12345 ou Administrador" required />
+
+          <label for="reg-email">E-mail</label>
+          <input id="reg-email" type="email" placeholder="voce@hospital.com" required />
+
+          <label for="reg-pass">Senha</label>
+          <input id="reg-pass" type="password" placeholder="Mínimo 8 caracteres" required minlength="8" />
+
+          <label for="reg-pass2">Confirmar senha</label>
+          <input id="reg-pass2" type="password" placeholder="Repita a senha" required minlength="8" />
+
+          <button type="submit" class="btn btn-primary btn-block">Cadastrar</button>
+        </form>
+
+        <p class="auth-switch">Já tem conta? <button class="link-btn" onclick="goTo('page-login')">Entrar</button></p>
+        <p class="auth-switch"><button class="link-btn" onclick="goTo('page-home')">← Voltar</button></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOGIN ===== -->
+  <div id="page-login" class="page">
+    <div class="auth-wrap">
+      <div class="auth-box">
+        <span class="brand">Medi<strong>Room</strong></span>
+        <h2>Bem-vindo de volta</h2>
+        <p class="auth-sub">Acesse sua conta para continuar.</p>
+
+        <form class="auth-form" onsubmit="handleLogin(event)">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" placeholder="voce@hospital.com" required />
+
+          <label for="login-pass">Senha</label>
+          <input id="login-pass" type="password" placeholder="Sua senha" required />
+
+          <div class="auth-options">
+            <label class="checkbox-label">
+              <input type="checkbox" /> Lembrar-me
+            </label>
+            <button type="button" class="link-btn">Esqueci a senha</button>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+        </form>
+
+        <p class="auth-switch">Não tem conta? <button class="link-btn" onclick="goTo('page-register')">Cadastrar</button></p>
+        <p class="auth-switch"><button class="link-btn" onclick="goTo('page-home')">← Voltar</button></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="page-dashboard" class="page">
+    <div class="app-layout">
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <span class="brand sidebar-brand">Medi<strong>Room</strong></span>
+          <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-section="inventario">Dashboard</a>
+            <a href="#" class="nav-item" data-section="salas">Recursos e salas</a>
+            <a href="#" class="nav-item" data-section="auditoria">Auditoria</a>
+            <a href="#" class="nav-item" data-section="perfil">Perfil</a>
+          </nav>
+        </div>
+        <button class="nav-item sair" onclick="goTo('page-login')">Sair</button>
+      </aside>
+
+      <!-- Main content -->
+      <div class="app-main">
+
+        <!-- Topbar -->
+        <header class="topbar">
+          <h1 class="topbar-title">Bem vindo, Raj.</h1>
+          <button class="btn btn-orange" onclick="openModal('modal-equip')">+ Novo equipamento</button>
+        </header>
+
+        <!-- Stats -->
+        <div class="dash-stats">
+          <div class="dash-stat">
+            <span class="dash-stat-label">Total de unidades</span>
+            <span class="dash-stat-num">121</span>
+          </div>
+          <div class="dash-stat">
+            <span class="dash-stat-label">Disponíveis</span>
+            <span class="dash-stat-num">89</span>
+          </div>
+          <div class="dash-stat">
+            <span class="dash-stat-label">Em uso</span>
+            <span class="dash-stat-num">30</span>
+          </div>
+          <div class="dash-stat">
+            <span class="dash-stat-label">Faltando</span>
+            <span class="dash-stat-num alert">2</span>
+          </div>
+        </div>
+
+        <!-- Inventário -->
+        <div class="table-section">
+          <div class="table-header">
+            <h2>Inventário de equipamentos</h2>
+            <div class="table-actions">
+              <button class="btn btn-sm btn-outline">Filtrar</button>
+              <button class="btn btn-sm btn-outline">Ver todos</button>
+            </div>
+          </div>
+
+          <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Pesquisar" oninput="filterTable()" />
+          </div>
+
+          <div class="table-wrap">
+            <table id="equip-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Status</th>
+                  <th>Localização</th>
+                  <th>Patrimônio</th>
+                  <th>Último uso</th>
+                  <th>Próximo agendamento</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <tr>
+                  <td>Desfibrilador</td>
+                  <td><span class="badge badge-ok">Disponível</span></td>
+                  <td>Radiologia A</td>
+                  <td>M50105</td>
+                  <td>01/12/2026</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Ultra som</td>
+                  <td><span class="badge badge-use">Em uso</span></td>
+                  <td>Sala cirúrgica B</td>
+                  <td>B99201</td>
+                  <td>03/12/2026</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Sala cirúrgica 01</td>
+                  <td><span class="badge badge-ok">Disponível</span></td>
+                  <td>Sala cirúrgica 01</td>
+                  <td>920ABS</td>
+                  <td>30/11/2026</td>
+                  <td>22/12/2026</td>
+                </tr>
+                <tr>
+                  <td>Monitor cardíaco</td>
+                  <td><span class="badge badge-ok">Disponível</span></td>
+                  <td>Depósito</td>
+                  <td>A279DF</td>
+                  <td>02/11/2026</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Ventilador mecânico</td>
+                  <td><span class="badge badge-miss">Faltando</span></td>
+                  <td>UTI</td>
+                  <td>V00312</td>
+                  <td>29/11/2026</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /app-main -->
+    </div>
+  </div>
+
+  <!-- ===== MODAL NOVO EQUIPAMENTO ===== -->
+  <div id="modal-equip" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Novo equipamento</h2>
+      <form class="auth-form" onsubmit="handleNewEquip(event)">
+        <label>Nome</label>
+        <input type="text" placeholder="Ex.: Desfibrilador" required />
+
+        <label>Status</label>
+        <select required>
+          <option value="">Selecione</option>
+          <option>Disponível</option>
+          <option>Em uso</option>
+          <option>Faltando</option>
+        </select>
+
+        <label>Localização</label>
+        <input type="text" placeholder="Ex.: Radiologia A" required />
+
+        <label>Patrimônio</label>
+        <input type="text" placeholder="Ex.: M50105" required />
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModalById('modal-equip')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
