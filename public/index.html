@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediRoom - Salas Cirúrgicas e Equipamentos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- =====================================================
+       LOGIN
+       (as contas ficam salvas no navegador - o backend não tem usuários)
+       ===================================================== -->
+  <section id="tela-login" class="login escondido">
+    <form id="form-login" class="cartao login-caixa" aria-labelledby="titulo-login" novalidate>
+      <p class="logo">Medi<strong>Room</strong></p>
+      <h1 id="titulo-login">Entrar</h1>
+      <p class="login-texto">Acesse com seu e-mail e senha.</p>
+
+      <p id="login-aviso" class="aviso escondido" role="alert"></p>
+
+      <div class="campo">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" name="email" type="email" placeholder="nome@hospital.com" autocomplete="username" required />
+      </div>
+
+      <div class="campo">
+        <label for="login-senha">Senha</label>
+        <input id="login-senha" name="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required />
+      </div>
+
+      <button type="submit" class="botao botao-primario">Entrar</button>
+
+      <p class="login-rodape">
+        Não tem conta?
+        <button id="ir-para-cadastro" type="button" class="botao-texto">Cadastre-se</button>
+      </p>
+    </form>
+  </section>
+
+  <!-- =====================================================
+       CADASTRO DE USUÁRIO
+       ===================================================== -->
+  <section id="tela-cadastro" class="login escondido">
+    <form id="form-cadastro-usuario" class="cartao login-caixa" aria-labelledby="titulo-cadastro-usuario" novalidate>
+      <p class="logo">Medi<strong>Room</strong></p>
+      <h1 id="titulo-cadastro-usuario">Criar conta</h1>
+      <p class="login-texto">Preencha seus dados para acessar o sistema.</p>
+
+      <p id="cadastro-aviso" class="aviso escondido" role="alert"></p>
+
+      <div class="campo">
+        <label for="usuario-nome">Nome completo</label>
+        <input id="usuario-nome" name="nome" type="text" placeholder="Dra. Ana Souza" autocomplete="name" required />
+      </div>
+
+      <div class="campo">
+        <label for="usuario-email-cadastro">E-mail</label>
+        <input id="usuario-email-cadastro" name="email" type="email" placeholder="nome@hospital.com" autocomplete="username" required aria-describedby="ajuda-email-cadastro" />
+        <small id="ajuda-email-cadastro" class="ajuda">Use seu e-mail de trabalho.</small>
+      </div>
+
+      <div class="campo">
+        <label for="usuario-perfil-cadastro">Perfil</label>
+        <select id="usuario-perfil-cadastro" name="perfil" required>
+          <option value="">Selecione</option>
+          <option value="TI">TI</option>
+          <option value="MEDICO">Médico</option>
+          <option value="ENFERMEIRA">Enfermeira</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="usuario-senha">Senha</label>
+        <input id="usuario-senha" name="senha" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password" required minlength="6" aria-describedby="ajuda-senha" />
+        <small id="ajuda-senha" class="ajuda">Mínimo de 6 caracteres.</small>
+      </div>
+
+      <div class="campo">
+        <label for="usuario-senha-confirmar">Confirmar senha</label>
+        <input id="usuario-senha-confirmar" name="confirmar" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
+      </div>
+
+      <button type="submit" class="botao botao-primario">Criar conta</button>
+
+      <p class="login-rodape">
+        Já tem conta?
+        <button id="ir-para-login" type="button" class="botao-texto">Entrar</button>
+      </p>
+    </form>
+  </section>
+
+  <div id="app" class="layout escondido">
+
+    <!-- Menu lateral -->
+    <aside class="menu-lateral">
+      <p class="logo">Medi<strong>Room</strong></p>
+
+      <nav aria-label="Menu principal">
+        <ul class="menu">
+          <li><a href="#painel" class="menu-link" data-tela="painel">Painel</a></li>
+          <li><a href="#recursos" class="menu-link" data-tela="recursos">Recursos</a></li>
+          <li><a href="#reservas" class="menu-link" data-tela="reservas">Reservas</a></li>
+          <li><a href="#historico" class="menu-link" data-tela="historico">Histórico</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="area-principal">
+
+      <!-- Barra do topo -->
+      <header class="topo">
+        <h1 class="topo-titulo">MediRoom</h1>
+
+        <div class="topo-direita">
+          <!-- Só aparece para o ADM: troca o perfil sem sair -->
+          <div id="caixa-ver-como" class="ver-como escondido">
+            <label for="ver-como">Ver como</label>
+            <select id="ver-como">
+              <option value="ADM">Administrador</option>
+              <option value="TI">TI</option>
+              <option value="MEDICO">Médico</option>
+              <option value="ENFERMEIRA">Enfermeira</option>
+            </select>
+          </div>
+
+          <div class="usuario-info">
+            <span id="usuario-nome-topo" class="usuario-email"></span>
+            <span id="usuario-perfil" class="etiqueta etiqueta-perfil"></span>
+          </div>
+          <div id="usuario-iniciais" class="topo-usuario" aria-hidden="true"></div>
+          <button id="botao-sair" type="button" class="botao botao-secundario">Sair</button>
+        </div>
+      </header>
+
+      <main class="conteudo">
+
+        <!-- Mensagem de sucesso ou erro (preenchida pelo main.ts) -->
+        <p id="mensagem" class="mensagem escondido" role="status" aria-live="polite"></p>
+
+        <!-- =====================================================
+             TELA 1 - PAINEL
+             ===================================================== -->
+        <section id="tela-painel" class="tela" aria-labelledby="titulo-painel">
+          <h2 id="titulo-painel" class="titulo-secao">Indicadores rápidos</h2>
+
+          <div class="indicadores">
+            <article class="indicador">
+              <h3>Salas cirúrgicas</h3>
+              <p class="indicador-valor">
+                <span id="salas-em-uso" class="texto-em-uso">0 em uso</span>
+                / <span id="salas-disponiveis">0 disponíveis</span>
+              </p>
+              <div class="barra"><div id="barra-salas" class="barra-preenchida"></div></div>
+            </article>
+
+            <article class="indicador">
+              <h3>Equipamentos portáteis</h3>
+              <p class="indicador-valor">
+                <span id="equip-em-uso" class="texto-em-uso">0 em uso</span>
+                / <span id="equip-disponiveis">0 disponíveis</span>
+              </p>
+              <div class="barra"><div id="barra-equip" class="barra-preenchida"></div></div>
+            </article>
+
+            <article class="indicador">
+              <h3>Solicitações ativas</h3>
+              <p class="indicador-valor"><span id="reservas-ativas">0</span> no momento</p>
+            </article>
+          </div>
+
+          <!-- Atalhos para as outras telas -->
+          <div class="atalhos">
+            <a href="#recursos" class="botao botao-primario botao-link">+ Cadastrar ativo</a>
+            <a href="#reservas" class="botao botao-secundario botao-link">Registrar retirada</a>
+          </div>
+
+          <!-- Status de cada recurso -->
+          <section class="cartao bloco" aria-labelledby="titulo-monitoramento">
+            <h3 id="titulo-monitoramento">Ativos e monitoramento em tempo real</h3>
+            <div id="lista-recursos" class="lista-recursos">
+              <p>Carregando...</p>
+            </div>
+          </section>
+
+          <!-- Últimas movimentações -->
+          <section class="cartao" aria-labelledby="titulo-recentes">
+            <div class="cartao-topo">
+              <h3 id="titulo-recentes">Histórico recente de movimentações</h3>
+              <a href="#historico" class="link">Ver histórico completo</a>
+            </div>
+
+            <div class="tabela-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Ativo/Patrimônio</th>
+                    <th scope="col">Responsável</th>
+                    <th scope="col">Procedimento</th>
+                    <th scope="col">Retirada</th>
+                    <th scope="col">Devolução</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-recentes">
+                  <tr><td colspan="6">Carregando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- =====================================================
+             TELA 2 - RECURSOS (RF01)
+             ===================================================== -->
+        <section id="tela-recursos" class="tela" aria-labelledby="titulo-recursos">
+          <h2 id="titulo-recursos" class="titulo-secao">Recursos</h2>
+
+          <div class="grade-tela">
+
+            <!-- Cadastro -->
+            <form id="form-cadastro" class="cartao formulario" aria-labelledby="titulo-cadastro">
+              <h3 id="titulo-cadastro">Cadastrar ativo hospitalar</h3>
+
+              <div class="campo">
+                <label for="cadastro-nome">Nome do recurso</label>
+                <input id="cadastro-nome" name="nome" type="text" placeholder="Desfibrilador, Ultrassom" required />
+              </div>
+
+              <div class="campo">
+                <label for="cadastro-patrimonio">Código de patrimônio</label>
+                <input id="cadastro-patrimonio" name="patrimonio" type="text" placeholder="PAT-0001" required aria-describedby="ajuda-patrimonio" />
+                <small id="ajuda-patrimonio" class="ajuda">Precisa ser único.</small>
+              </div>
+
+              <div class="campo">
+                <label for="cadastro-tipo">Tipo</label>
+                <select id="cadastro-tipo" name="tipo" required>
+                  <option value="">Selecione</option>
+                  <option value="SALA">Sala cirúrgica</option>
+                  <option value="EQUIPAMENTO">Equipamento</option>
+                </select>
+              </div>
+
+              <button type="submit" class="botao botao-primario">Cadastrar</button>
+            </form>
+
+            <!-- Lista de recursos -->
+            <section class="cartao" aria-labelledby="titulo-lista-recursos">
+              <h3 id="titulo-lista-recursos">Ativos cadastrados</h3>
+
+              <div class="filtros">
+                <div class="campo">
+                  <label for="busca-recurso">Buscar</label>
+                  <input id="busca-recurso" type="search" placeholder="Nome ou patrimônio" />
+                </div>
+
+                <div class="campo">
+                  <label for="filtro-tipo">Tipo</label>
+                  <select id="filtro-tipo">
+                    <option value="">Todos</option>
+                    <option value="SALA">Salas cirúrgicas</option>
+                    <option value="EQUIPAMENTO">Equipamentos</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tabela-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Nome</th>
+                      <th scope="col">Patrimônio</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Responsável atual</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-recursos">
+                    <tr><td colspan="5">Carregando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TELA 3 - RESERVAS (RF02 e RF03)
+             ===================================================== -->
+        <section id="tela-reservas" class="tela" aria-labelledby="titulo-reservas">
+          <h2 id="titulo-reservas" class="titulo-secao">Reservas</h2>
+
+          <div class="grade-tela">
+
+            <!-- Retirada -->
+            <form id="form-checkout" class="cartao formulario" aria-labelledby="titulo-checkout">
+              <h3 id="titulo-checkout">Registrar retirada (check-out)</h3>
+
+              <div class="campo">
+                <label for="checkout-recurso">Selecionar recurso</label>
+                <select id="checkout-recurso" name="recurso_id" required>
+                  <option value="">Carregando...</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <label for="checkout-responsavel">Responsável (equipe/profissional)</label>
+                <input id="checkout-responsavel" name="responsavel" type="text" placeholder="Dra. Ana - Equipe Cardio" required />
+              </div>
+
+              <div class="campo">
+                <label for="checkout-procedimento">Procedimento</label>
+                <input id="checkout-procedimento" name="procedimento" type="text" placeholder="Cirurgia cardíaca" required />
+              </div>
+
+              <button type="submit" class="botao botao-primario">Efetuar retirada</button>
+            </form>
+
+            <!-- Reservas em aberto -->
+            <section class="cartao" aria-labelledby="titulo-abertas">
+              <h3 id="titulo-abertas">Reservas em aberto</h3>
+
+              <div class="tabela-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Ativo/Patrimônio</th>
+                      <th scope="col">Responsável</th>
+                      <th scope="col">Procedimento</th>
+                      <th scope="col">Retirada</th>
+                      <th scope="col">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-abertas">
+                    <tr><td colspan="5">Carregando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TELA 4 - HISTÓRICO (RF04)
+             ===================================================== -->
+        <section id="tela-historico" class="tela" aria-labelledby="titulo-historico">
+          <h2 id="titulo-historico" class="titulo-secao">Histórico de movimentações</h2>
+
+          <section class="cartao" aria-label="Todas as movimentações">
+            <div class="filtros">
+              <div class="campo">
+                <label for="busca-historico">Buscar</label>
+                <input id="busca-historico" type="search" placeholder="Recurso, responsável ou procedimento" />
+              </div>
+
+              <div class="campo">
+                <label for="filtro-status">Status</label>
+                <select id="filtro-status">
+                  <option value="todas">Todas</option>
+                  <option value="ativa">Em aberto</option>
+                  <option value="concluida">Concluídas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tabela-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Ativo/Patrimônio</th>
+                    <th scope="col">Responsável</th>
+                    <th scope="col">Procedimento</th>
+                    <th scope="col">Retirada</th>
+                    <th scope="col">Devolução</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-historico">
+                  <tr><td colspan="6">Carregando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+      </main>
+
+      <footer class="rodape">
+        <p>MediRoom - Projeto 06 - Trilha Fullstack TypeScript</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Gerados pelo TypeScript: npx tsc -p public -->
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
