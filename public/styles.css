@@ -1,0 +1,701 @@
+/* =========================================
+   MediRoom - estilos da página
+   Cores e componentes do Design System v1.0
+   ========================================= */
+
+:root {
+  /* Paleta original */
+  --vermelho: #eb1700;
+  --marfim: #f9f8f7;
+  --taupe: #564c47;
+  --carvao: #312c2a;
+  --preto: #000000;
+
+  /* Tokens de uso */
+  --acao: #eb1700;
+  --acao-hover: #c41400;
+  --acao-pressionado: #9c1000;
+  --acao-fundo-claro: #fdecea;
+  --superficie: #ffffff;
+  --borda: #dcd3cf;
+  --erro: #b3261e;
+  --desabilitado-fundo: #ede9e6;
+  --desabilitado-texto: #8a817c;
+
+  /* Status */
+  --verde: #1e7d3a;
+  --verde-fundo: #e2f4e6;
+  --laranja: #b25e00;
+  --laranja-fundo: #ffeccf;
+  --azul: #2f6fd6;
+
+  --raio: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  background-color: var(--marfim);
+  color: var(--carvao);
+  line-height: 1.5;
+  font-size: 15px;
+}
+
+h1, h2, h3 {
+  color: var(--carvao);
+}
+
+/* ---------- Login ---------- */
+.login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* o .escondido precisa ganhar do display: flex acima */
+.login.escondido {
+  display: none;
+}
+
+.login-caixa {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  border-top: 4px solid var(--vermelho);
+}
+
+.login-caixa h1 {
+  font-size: 24px;
+}
+
+.login-texto {
+  color: var(--taupe);
+  margin-bottom: 20px;
+}
+
+.login-caixa .logo {
+  color: var(--carvao);
+  padding: 0;
+  margin-bottom: 16px;
+}
+
+/* avisos dentro do login/cadastro (erro ou sucesso) */
+.aviso {
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  margin-bottom: 14px;
+  font-size: 14px;
+  background-color: var(--acao-fundo-claro);
+  color: var(--erro);
+  border: 1px solid var(--erro);
+}
+
+.aviso-sucesso {
+  background-color: var(--verde-fundo);
+  color: var(--verde);
+  border-color: var(--verde);
+}
+
+.aviso.escondido {
+  display: none;
+}
+
+/* Design System: campo com erro = borda vermelha */
+.campo .campo-invalido {
+  border: 1px solid var(--erro);
+}
+
+.login-rodape {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--taupe);
+}
+
+/* botão com cara de link (Design System: botão "Texto") */
+.botao-texto {
+  background: none;
+  border: none;
+  color: var(--acao);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--raio);
+}
+
+.botao-texto:hover {
+  background-color: var(--acao-fundo-claro);
+}
+
+/* ---------- Barra do usuário (topo) ---------- */
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.usuario-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.usuario-email {
+  font-size: 13px;
+  color: var(--taupe);
+}
+
+.etiqueta-perfil {
+  background-color: var(--carvao);
+  color: var(--superficie);
+}
+
+.ver-como {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  border: 1px dashed var(--vermelho);
+  border-radius: var(--raio);
+  padding: 4px 8px;
+}
+
+.ver-como select {
+  height: 32px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font-family: inherit;
+}
+
+.ver-como.escondido {
+  display: none;
+}
+
+/* ---------- Layout ---------- */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout.escondido {
+  display: none;
+}
+
+.area-principal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* deixa a tabela rolar em vez de esticar a tela */
+}
+
+/* ---------- Menu lateral ---------- */
+.menu-lateral {
+  width: 220px;
+  /* vermelho escuro do Design System (Ação / hover): texto branco fica com contraste 6:1 */
+  background-color: var(--acao-hover);
+  padding: 24px 12px;
+}
+
+.logo {
+  color: var(--superficie);
+  font-size: 24px;
+  padding: 0 12px;
+  margin-bottom: 32px;
+}
+
+.logo strong {
+  color: var(--superficie);
+}
+
+/* no login o fundo é branco, então o "Room" volta a ser vermelho */
+.login-caixa .logo strong {
+  color: var(--vermelho);
+}
+
+.menu {
+  list-style: none;
+}
+
+.menu-link {
+  display: block;
+  color: var(--superficie);
+  text-decoration: none;
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  margin-bottom: 4px;
+  border-left: 4px solid transparent;
+}
+
+.menu-link:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* item ativo: fundo branco e texto vermelho escuro (contraste 6:1) */
+.menu-link.ativo {
+  background-color: var(--superficie);
+  color: var(--acao-hover);
+  font-weight: bold;
+  border-left-color: var(--carvao);
+}
+
+/* contorno visível para quem navega pelo teclado */
+.menu-link:focus-visible {
+  outline: 2px solid var(--superficie);
+  outline-offset: 2px;
+}
+
+/* ---------- Topo ---------- */
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+  padding: 14px 24px;
+}
+
+.topo-titulo {
+  font-size: 20px;
+}
+
+.topo-usuario {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--desabilitado-fundo);
+  color: var(--taupe);
+  font-size: 13px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Conteúdo ---------- */
+.conteudo {
+  padding: 24px;
+}
+
+.titulo-secao {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.cartao {
+  background-color: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 20px;
+}
+
+.cartao h3 {
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+
+.cartao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.cartao-topo h2,
+.cartao-topo h3 {
+  font-size: 17px;
+  margin-bottom: 0;
+}
+
+/* ---------- Mensagem ---------- */
+.mensagem {
+  padding: 12px 16px;
+  border-radius: var(--raio);
+  margin-bottom: 20px;
+  font-weight: bold;
+}
+
+.mensagem-sucesso {
+  background-color: var(--verde-fundo);
+  color: var(--verde);
+  border: 1px solid var(--verde);
+}
+
+.mensagem-erro {
+  background-color: var(--acao-fundo-claro);
+  color: var(--erro);
+  border: 1px solid var(--erro);
+}
+
+.escondido {
+  display: none;
+}
+
+/* ---------- Indicadores ---------- */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.indicador {
+  background-color: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 16px 16px 0;
+  overflow: hidden;
+}
+
+.indicador h3 {
+  font-size: 16px;
+}
+
+.indicador-valor {
+  font-size: 18px;
+  color: var(--taupe);
+  padding-bottom: 16px;
+}
+
+.texto-em-uso {
+  color: var(--vermelho);
+  font-weight: bold;
+}
+
+/* barra: parte vermelha = em uso, resto verde = disponível */
+.barra {
+  height: 5px;
+  background-color: var(--verde);
+  margin: 0 -16px;
+}
+
+.barra-preenchida {
+  height: 5px;
+  width: 0;
+  background-color: var(--vermelho);
+}
+
+/* ---------- Telas (só uma aparece por vez) ---------- */
+.tela {
+  display: none;
+}
+
+.tela.ativa {
+  display: block;
+}
+
+.bloco {
+  margin-bottom: 20px;
+}
+
+/* formulário à esquerda e tabela à direita */
+.grade-tela {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr); /* minmax(0) deixa a tabela rolar */
+  gap: 20px;
+  align-items: start;
+}
+
+.atalhos {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.atalhos .botao {
+  height: 44px;
+  font-size: 15px;
+}
+
+.botao-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.link {
+  color: var(--acao);
+  font-size: 14px;
+}
+
+.link:hover {
+  color: var(--acao-hover);
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
+/* ---------- Campos (Design System: rótulo + 48px + apoio) ---------- */
+.formulario {
+  display: flex;
+  flex-direction: column;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+}
+
+.campo label,
+.filtro label {
+  font-size: 14px;
+  margin-bottom: 6px;
+  color: var(--carvao);
+}
+
+.campo input,
+.campo select {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background-color: var(--superficie);
+  color: var(--carvao);
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.campo input::placeholder {
+  color: var(--desabilitado-texto);
+}
+
+.campo input:focus,
+.campo select:focus,
+.filtro select:focus {
+  outline: none;
+  border: 2px solid var(--vermelho);
+}
+
+.ajuda {
+  font-size: 12px;
+  color: var(--taupe);
+  margin-top: 4px;
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filtro label {
+  margin-bottom: 0;
+}
+
+.filtro select {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font-family: inherit;
+}
+
+/* ---------- Botões ---------- */
+.botao {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--raio);
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.botao-primario {
+  background-color: var(--acao);
+  color: var(--superficie);
+  border: 1px solid var(--acao);
+  margin-top: auto; /* deixa o botão no fim do cartão */
+}
+
+.botao-primario:hover {
+  background-color: var(--acao-hover);
+}
+
+.botao-primario:active {
+  background-color: var(--acao-pressionado);
+}
+
+.botao-secundario {
+  white-space: nowrap;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  background-color: var(--superficie);
+  color: var(--acao);
+  border: 1px solid var(--acao);
+}
+
+.botao-secundario:hover {
+  background-color: var(--acao-fundo-claro);
+}
+
+.botao:disabled {
+  background-color: var(--desabilitado-fundo);
+  color: var(--desabilitado-texto);
+  border-color: var(--borda);
+  cursor: not-allowed;
+}
+
+/* ---------- Status de recursos ---------- */
+.lista-recursos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.item-recurso {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 12px;
+}
+
+.item-recurso-nome {
+  font-weight: bold;
+  margin-top: 6px;
+}
+
+.item-recurso-detalhe {
+  font-size: 13px;
+  color: var(--taupe);
+}
+
+/* ---------- Etiquetas ---------- */
+.etiqueta {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.etiqueta-disponivel {
+  background-color: var(--verde);
+  color: var(--superficie);
+}
+
+.etiqueta-em-uso {
+  background-color: var(--vermelho);
+  color: var(--superficie);
+}
+
+.etiqueta-aberto {
+  background-color: var(--laranja-fundo);
+  color: var(--laranja);
+}
+
+.etiqueta-concluida {
+  background-color: var(--desabilitado-fundo);
+  color: var(--taupe);
+}
+
+/* ---------- Tabela ---------- */
+.tabela-container {
+  overflow-x: auto; /* deixa a tabela rolar no celular */
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+th {
+  background-color: var(--marfim);
+  color: var(--taupe);
+  font-weight: 600;
+}
+
+.texto-pequeno {
+  display: block;
+  font-size: 12px;
+  color: var(--taupe);
+}
+
+/* ---------- Rodapé ---------- */
+.rodape {
+  text-align: center;
+  color: var(--taupe);
+  font-size: 13px;
+  padding: 20px;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1000px) {
+  .grade-tela {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .menu-lateral {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .logo {
+    margin-bottom: 8px;
+  }
+
+  .menu {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .menu-link {
+    white-space: nowrap;
+  }
+
+  .indicadores,
+  .filtros,
+  .lista-recursos {
+    grid-template-columns: 1fr;
+  }
+
+  .conteudo {
+    padding: 16px;
+  }
+
+  .topo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .usuario-info {
+    align-items: flex-start;
+  }
+}
