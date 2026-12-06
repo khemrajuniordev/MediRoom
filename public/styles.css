@@ -154,13 +154,14 @@ h1, h2, h3 {
   order: 1;
 }
 
+/* nome e selo do perfil na mesma linha, centralizados com os botões */
 .usuario-info {
   order: 2;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  line-height: 1.2;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
   margin-left: -4px; /* aproxima o nome do avatar */
 }
 
