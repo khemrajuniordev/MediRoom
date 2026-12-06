@@ -145,20 +145,46 @@ h1, h2, h3 {
   flex-wrap: wrap;
 }
 
+/* ordem na tela: [Cadastrar perfil] [ET  Nome / perfil] [Sair] */
+#botao-criar-perfil {
+  order: 0;
+}
+
+.topo-usuario {
+  order: 1;
+}
+
 .usuario-info {
+  order: 2;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.2;
+  margin-left: -4px; /* aproxima o nome do avatar */
+}
+
+#botao-sair {
+  order: 3;
+  margin-left: 4px;
 }
 
 .usuario-email {
-  font-size: 13px;
-  color: var(--taupe);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--carvao);
 }
 
 .etiqueta-perfil {
   background-color: var(--carvao);
   color: var(--superficie);
+  font-size: 12px;
+  padding: 1px 8px;
+  line-height: 1.4;
+}
+
+.etiqueta-perfil:empty {
+  display: none;
 }
 
 /* ---------- Layout ---------- */
