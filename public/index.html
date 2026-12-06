@@ -10,7 +10,7 @@
 
   <!-- =====================================================
        LOGIN
-       (as contas ficam salvas no navegador - o backend não tem usuários)
+       (autenticação e perfis são gerenciados pela API)
        ===================================================== -->
   <section id="tela-login" class="login escondido">
     <form id="form-login" class="cartao login-caixa" aria-labelledby="titulo-login" novalidate>
@@ -70,8 +70,8 @@
 
       <div class="campo">
         <label for="usuario-senha">Senha</label>
-        <input id="usuario-senha" name="senha" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password" required minlength="6" aria-describedby="ajuda-senha" />
-        <small id="ajuda-senha" class="ajuda">Mínimo de 6 caracteres.</small>
+        <input id="usuario-senha" name="senha" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="new-password" required minlength="8" aria-describedby="ajuda-senha" />
+        <small id="ajuda-senha" class="ajuda">Mínimo de 8 caracteres.</small>
       </div>
 
       <div class="campo">

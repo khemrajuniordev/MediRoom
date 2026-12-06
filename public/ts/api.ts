@@ -2,7 +2,32 @@
 // MediRoom - comunicação com a API (fetch)
 // =========================================
 
-const API_URL = "http://localhost:3000/api";
+const API_URL = "/api";
+const CHAVE_TOKEN = "mediroom_token";
+
+interface Usuario {
+  id: string;
+  nome: string;
+  email: string;
+  perfil: "TI" | "ENFERMEIRA" | "MEDICO";
+}
+
+interface RespostaLogin {
+  token: string;
+  usuario: Usuario;
+}
+
+function requisicaoAutenticada(
+  caminho: string,
+  opcoes: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(opcoes.headers);
+  const token = sessionStorage.getItem(CHAVE_TOKEN);
+  if (token) {
+    headers.set("Authorization", "Bearer " + token);
+  }
+  return fetch(API_URL + caminho, { ...opcoes, headers: headers });
+}
 
 // Formato que o GET /api/recursos devolve
 interface Recurso {
@@ -37,9 +62,80 @@ async function lerErro(resposta: Response): Promise<string> {
   }
 }
 
+async function fazerLogin(email: string, senha: string): Promise<Usuario> {
+  const resposta = await fetch(API_URL + "/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, senha: senha }),
+  });
+
+  if (!resposta.ok) {
+    throw new Error(await lerErro(resposta));
+  }
+
+  const dados: RespostaLogin = await resposta.json();
+  sessionStorage.setItem(CHAVE_TOKEN, dados.token);
+  return dados.usuario;
+}
+
+async function buscarUsuarioAtual(): Promise<Usuario | null> {
+  if (!sessionStorage.getItem(CHAVE_TOKEN)) {
+    return null;
+  }
+
+  const resposta = await requisicaoAutenticada("/auth/me");
+  if (resposta.status === 401) {
+    sessionStorage.removeItem(CHAVE_TOKEN);
+    return null;
+  }
+  if (!resposta.ok) {
+    throw new Error(await lerErro(resposta));
+  }
+  return await resposta.json();
+}
+
+async function cadastrarUsuario(
+  nome: string,
+  email: string,
+  perfil: Usuario["perfil"],
+  senha: string
+): Promise<Usuario> {
+  const resposta = await requisicaoAutenticada("/usuarios", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      nome: nome,
+      email: email,
+      perfil: perfil,
+      senha: senha,
+    }),
+  });
+  if (!resposta.ok) {
+    throw new Error(await lerErro(resposta));
+  }
+  return await resposta.json();
+}
+
+async function fazerLogout(): Promise<void> {
+  if (!sessionStorage.getItem(CHAVE_TOKEN)) {
+    return;
+  }
+
+  try {
+    const resposta = await requisicaoAutenticada("/auth/logout", {
+      method: "POST",
+    });
+    if (!resposta.ok) {
+      throw new Error(await lerErro(resposta));
+    }
+  } finally {
+    sessionStorage.removeItem(CHAVE_TOKEN);
+  }
+}
+
 // GET /api/recursos
 async function buscarRecursos(): Promise<Recurso[]> {
-  const resposta = await fetch(API_URL + "/recursos");
+  const resposta = await requisicaoAutenticada("/recursos");
 
   if (!resposta.ok) {
     throw new Error(await lerErro(resposta));
@@ -50,7 +146,7 @@ async function buscarRecursos(): Promise<Recurso[]> {
 
 // POST /api/recursos (RF01)
 async function cadastrarRecurso(nome: string, patrimonio: string, tipo: string): Promise<Recurso> {
-  const resposta = await fetch(API_URL + "/recursos", {
+  const resposta = await requisicaoAutenticada("/recursos", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ nome: nome, patrimonio: patrimonio, tipo: tipo }),
@@ -66,7 +162,7 @@ async function cadastrarRecurso(nome: string, patrimonio: string, tipo: string):
 // POST /api/reservas/checkout (RF02)
 // Devolve a resposta inteira para o main.ts conseguir ver se foi 409 (conflito)
 async function fazerCheckout(recursoId: number, responsavel: string, procedimento: string): Promise<Response> {
-  const resposta = await fetch(API_URL + "/reservas/checkout", {
+  const resposta = await requisicaoAutenticada("/reservas/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -81,7 +177,7 @@ async function fazerCheckout(recursoId: number, responsavel: string, procediment
 
 // PATCH /api/reservas/:id/checkin (RF03)
 async function fazerCheckin(reservaId: number): Promise<void> {
-  const resposta = await fetch(API_URL + "/reservas/" + reservaId + "/checkin", {
+  const resposta = await requisicaoAutenticada("/reservas/" + reservaId + "/checkin", {
     method: "PATCH",
   });
 
@@ -92,7 +188,7 @@ async function fazerCheckin(reservaId: number): Promise<void> {
 
 // GET /api/reservas?status=todas|ativa|concluida (RF04)
 async function buscarReservas(status: string): Promise<Reserva[]> {
-  const resposta = await fetch(API_URL + "/reservas?status=" + status);
+  const resposta = await requisicaoAutenticada("/reservas?status=" + status);
 
   if (!resposta.ok) {
     throw new Error(await lerErro(resposta));

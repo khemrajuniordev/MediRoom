@@ -57,6 +57,7 @@ const usuarioPerfil = document.getElementById("usuario-perfil");
 const usuarioIniciais = document.getElementById("usuario-iniciais");
 const botaoSair = document.getElementById("botao-sair");
 const botaoCriarPerfil = document.getElementById("botao-criar-perfil");
+// ---------- Perfis e permissões ----------
 const TELAS = ["painel", "recursos", "reservas", "historico"];
 // Quais telas cada perfil pode abrir
 const PERMISSOES = {
@@ -69,6 +70,9 @@ const NOMES_PERFIS = {
     MEDICO: "Médico",
     ENFERMEIRA: "Enfermeira",
 };
+function perfilValido(perfil) {
+    return Object.prototype.hasOwnProperty.call(NOMES_PERFIS, perfil);
+}
 // Perfil usado para as permissões do usuário logado
 let perfilAtual = "";
 let usuarioLogado = null;
@@ -478,67 +482,6 @@ buscaRecurso.addEventListener("input", mostrarTabelaRecursos);
 filtroTipo.addEventListener("change", mostrarTabelaRecursos);
 buscaHistorico.addEventListener("input", mostrarHistorico);
 filtroStatus.addEventListener("change", mostrarHistorico);
-// ---------- Contas de usuário ----------
-// ATENÇÃO: o backend não tem tabela de usuários, então as contas ficam
-// no localStorage do navegador. Serve para a demonstração, não é seguro.
-const TI_PADRAO_EMAIL = "ti@mediroom.local";
-const TI_PADRAO_SENHA = "ti12345";
-// Transforma a senha em um código (SHA-256) para não guardar a senha pura
-async function gerarHash(texto) {
-    const bytes = new TextEncoder().encode(texto);
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    return Array.from(new Uint8Array(hash))
-        .map(function (b) {
-        return b.toString(16).padStart(2, "0");
-    })
-        .join("");
-}
-function lerContas() {
-    const texto = localStorage.getItem("mediroom_contas");
-    if (texto === null) {
-        return [];
-    }
-    return JSON.parse(texto);
-}
-function salvarContas(contas) {
-    localStorage.setItem("mediroom_contas", JSON.stringify(contas));
-}
-function buscarConta(email) {
-    return lerContas().find(function (conta) {
-        return conta.email === email.toLowerCase();
-    });
-}
-async function criarTiPadrao() {
-    const contas = lerContas();
-    let alterouContas = false;
-    for (const conta of contas) {
-        if (conta.perfil === "ADM") {
-            conta.perfil = "TI";
-            alterouContas = true;
-        }
-    }
-    const contaTiPadrao = contas.find(function (conta) {
-        return conta.email === TI_PADRAO_EMAIL;
-    });
-    if (contaTiPadrao) {
-        if (contaTiPadrao.perfil !== "TI") {
-            contaTiPadrao.perfil = "TI";
-            alterouContas = true;
-        }
-    }
-    else {
-        contas.push({
-            nome: "TI",
-            email: TI_PADRAO_EMAIL,
-            perfil: "TI",
-            senhaHash: await gerarHash(TI_PADRAO_SENHA),
-        });
-        alterouContas = true;
-    }
-    if (alterouContas) {
-        salvarContas(contas);
-    }
-}
 // ---------- Avisos e erros dos formulários ----------
 function mostrarAviso(caixa, texto, tipo) {
     caixa.textContent = texto;
@@ -592,13 +535,6 @@ botaoVoltarCadastro.addEventListener("click", function () {
     }
     mostrarLogin();
 });
-function lerUsuarioSalvo() {
-    const texto = localStorage.getItem("mediroom_usuario");
-    if (texto === null) {
-        return null;
-    }
-    return JSON.parse(texto);
-}
 // Pega as iniciais do nome: "Ana Souza" -> "AS"
 function iniciais(nome) {
     const partes = nome.trim().split(" ");
@@ -641,19 +577,16 @@ formLogin.addEventListener("submit", async function (evento) {
         erroNoCampo(loginAviso, loginSenha, "Informe sua senha.");
         return;
     }
-    const conta = buscarConta(email);
-    const hash = await gerarHash(senha);
-    // mesma mensagem nos dois casos, para não contar se o e-mail existe
-    if (!conta || conta.senhaHash !== hash) {
-        erroNoCampo(loginAviso, loginSenha, "E-mail ou senha incorretos.");
+    try {
+        const usuario = await fazerLogin(email, senha);
+        formLogin.reset();
+        entrarNoSistema(usuario);
+    }
+    catch (erro) {
+        erroNoCampo(loginAviso, loginSenha, textoDoErro(erro));
         loginEmail.classList.add("campo-invalido");
         loginSenha.value = "";
-        return;
     }
-    const usuario = { nome: conta.nome, email: conta.email, perfil: conta.perfil };
-    localStorage.setItem("mediroom_usuario", JSON.stringify(usuario));
-    formLogin.reset();
-    entrarNoSistema(usuario);
 });
 // ---------- Cadastro de usuário ----------
 formCadastroUsuario.addEventListener("submit", async function (evento) {
@@ -676,55 +609,59 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
         erroNoCampo(cadastroAviso, cadEmail, "Informe um e-mail válido.");
         return;
     }
-    if (buscarConta(email)) {
-        erroNoCampo(cadastroAviso, cadEmail, "Já existe uma conta com este e-mail.");
-        return;
-    }
-    if (!Object.prototype.hasOwnProperty.call(NOMES_PERFIS, perfil)) {
+    if (!perfilValido(perfil)) {
         erroNoCampo(cadastroAviso, cadPerfil, "Selecione um perfil válido.");
         return;
     }
-    if (senha.length < 6) {
-        erroNoCampo(cadastroAviso, cadSenha, "A senha precisa ter pelo menos 6 caracteres.");
+    if (senha.length < 8) {
+        erroNoCampo(cadastroAviso, cadSenha, "A senha precisa ter pelo menos 8 caracteres.");
         return;
     }
     if (cadConfirmar.value !== senha) {
         erroNoCampo(cadastroAviso, cadConfirmar, "As senhas não são iguais.");
         return;
     }
-    const contas = lerContas();
-    contas.push({
-        nome: nome,
-        email: email,
-        perfil: perfil,
-        senhaHash: await gerarHash(senha),
-    });
-    salvarContas(contas);
-    formCadastroUsuario.reset();
-    telaCadastro.classList.add("escondido");
-    app.classList.remove("escondido");
-    mostrarMensagem("Perfil " + NOMES_PERFIS[perfil] + " criado com sucesso.", "sucesso");
+    try {
+        await cadastrarUsuario(nome, email, perfil, senha);
+        formCadastroUsuario.reset();
+        telaCadastro.classList.add("escondido");
+        app.classList.remove("escondido");
+        mostrarMensagem("Perfil " + NOMES_PERFIS[perfil] + " criado com sucesso.", "sucesso");
+    }
+    catch (erro) {
+        mostrarAviso(cadastroAviso, textoDoErro(erro), "erro");
+    }
 });
 // ---------- Barra do usuário ----------
-botaoSair.addEventListener("click", function () {
-    localStorage.removeItem("mediroom_usuario");
+botaoSair.addEventListener("click", async function () {
+    let erroLogout = "";
+    try {
+        await fazerLogout();
+    }
+    catch (erro) {
+        erroLogout = textoDoErro(erro);
+    }
     location.hash = "";
     limparErros(formLogin, loginAviso);
     mostrarLogin();
+    if (erroLogout) {
+        mostrarAviso(loginAviso, "A sessão local foi encerrada, mas o servidor retornou: " + erroLogout, "erro");
+    }
 });
 // ---------- Início ----------
 async function iniciar() {
-    await criarTiPadrao();
-    const usuarioSalvo = lerUsuarioSalvo();
-    if (usuarioSalvo !== null && usuarioSalvo.nome) {
-        if (usuarioSalvo.perfil === "ADM") {
-            usuarioSalvo.perfil = "TI";
-            localStorage.setItem("mediroom_usuario", JSON.stringify(usuarioSalvo));
+    try {
+        const usuario = await buscarUsuarioAtual();
+        if (usuario) {
+            entrarNoSistema(usuario);
         }
-        entrarNoSistema(usuarioSalvo);
+        else {
+            mostrarLogin();
+        }
     }
-    else {
+    catch (erro) {
         mostrarLogin();
+        mostrarAviso(loginAviso, "Não foi possível verificar a sessão: " + textoDoErro(erro), "erro");
     }
 }
 iniciar();
