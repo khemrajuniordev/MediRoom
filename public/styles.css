@@ -51,6 +51,18 @@ h1, h2, h3 {
   color: var(--carvao);
 }
 
+/* ícones do sprite SVG do index.html: herdam a cor do texto */
+.icone {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ---------- Login ---------- */
 .login {
   min-height: 100vh;
@@ -235,7 +247,9 @@ h1, h2, h3 {
 }
 
 .menu-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--taupe);
   font-weight: 500;
   text-decoration: none;
@@ -376,10 +390,38 @@ h1, h2, h3 {
   flex-direction: column;
 }
 
+.indicador-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .indicador h3 {
   font-size: 14px;
   font-weight: 600;
   color: var(--taupe);
+}
+
+.indicador-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--raio);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--desabilitado-fundo);
+  color: var(--taupe);
+}
+
+.indicador-icone-acao {
+  background-color: var(--acao-fundo-claro);
+  color: var(--acao-pressionado);
+}
+
+.indicador-icone-alerta {
+  background-color: var(--laranja-fundo);
+  color: var(--laranja);
 }
 
 /* número grande: é a informação mais importante do painel */
@@ -387,7 +429,7 @@ h1, h2, h3 {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .indicador-numero span:first-child {
@@ -442,6 +484,14 @@ h1, h2, h3 {
 
 .bloco {
   margin-bottom: 20px;
+}
+
+/* painel: recursos à esquerda, linha do tempo à direita */
+.grade-painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
 /* formulário à esquerda e tabela à direita */
@@ -599,30 +649,86 @@ h1, h2, h3 {
 /* ---------- Status de recursos ---------- */
 .lista-recursos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-  max-height: 420px;
-  overflow-y: auto;
 }
 
 .item-recurso {
   display: flex;
   flex-direction: column;
   align-items: flex-start; /* todos os cartões alinhados pelo topo */
-  gap: 12px;
+  gap: 4px;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   padding: 14px 16px;
   background-color: var(--superficie);
+  transition: border-color 0.15s;
+}
+
+.item-recurso:hover {
+  border-color: var(--taupe);
+}
+
+/* em uso: faixa vermelha à esquerda */
+.item-recurso-em-uso {
+  border-left: 4px solid var(--vermelho);
+  border-radius: 0 var(--raio) var(--raio) 0;
+}
+
+.item-recurso-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.item-recurso-icone {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--raio);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--marfim);
+  color: var(--taupe);
+}
+
+.item-recurso-em-uso .item-recurso-icone {
+  background-color: var(--acao-fundo-claro);
+  color: var(--acao-pressionado);
 }
 
 .item-recurso .botao {
   margin-top: auto;
 }
 
+.item-recurso .botao-secundario,
+.item-recurso .botao-texto {
+  margin-top: 10px;
+}
+
+.item-recurso .botao-texto {
+  padding-left: 0;
+  font-weight: 600;
+}
+
 .item-recurso-nome {
   font-weight: bold;
-  margin-top: 8px;
+}
+
+.item-recurso-tempo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acao-pressionado);
+}
+
+.item-recurso-tempo .icone {
+  width: 16px;
+  height: 16px;
 }
 
 .item-recurso-detalhe {
@@ -638,6 +744,20 @@ h1, h2, h3 {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.etiqueta-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.etiqueta-ponto::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
 }
 
 .etiqueta-disponivel {
@@ -658,6 +778,82 @@ h1, h2, h3 {
 .etiqueta-concluida {
   background-color: var(--desabilitado-fundo);
   color: var(--taupe);
+}
+
+/* ---------- Linha do tempo (painel) ---------- */
+.linha-do-tempo {
+  list-style: none;
+  position: relative;
+}
+
+/* linha vertical que liga os eventos */
+.linha-do-tempo::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background-color: var(--desabilitado-fundo);
+}
+
+.evento {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+}
+
+.evento-marcador {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--superficie); /* "corta" a linha vertical */
+}
+
+.evento-marcador .icone {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+
+.evento-retirada .evento-marcador {
+  background-color: var(--acao-fundo-claro);
+  color: var(--acao-pressionado);
+}
+
+.evento-devolucao .evento-marcador {
+  background-color: var(--verde-fundo);
+  color: var(--verde);
+}
+
+.evento-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.evento-detalhe {
+  font-size: 13px;
+  color: var(--taupe);
+  overflow-wrap: anywhere;
+}
+
+.evento-hora {
+  display: block;
+  font-size: 13px;
+  color: var(--taupe);
+  margin-top: 2px;
+}
+
+.linha-do-tempo-vazia {
+  color: var(--taupe);
+  font-size: 14px;
 }
 
 /* ---------- Tabela ---------- */
@@ -710,6 +906,12 @@ tbody tr:last-child td {
 }
 
 /* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .grade-painel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1000px) {
   .grade-tela {
     grid-template-columns: minmax(0, 1fr);

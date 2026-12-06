@@ -18,7 +18,10 @@ const equipDisponiveis = document.getElementById("equip-disponiveis");
 const barraEquip = document.getElementById("barra-equip");
 const reservasAtivas = document.getElementById("reservas-ativas");
 const cartoesRecursos = document.getElementById("lista-recursos");
-const tabelaRecentes = document.getElementById("tabela-recentes");
+const linhaDoTempo = document.getElementById("linha-do-tempo");
+const salasTotal = document.getElementById("salas-total");
+const equipTotal = document.getElementById("equip-total");
+const reservasMaisAntiga = document.getElementById("reservas-mais-antiga");
 // Recursos
 const formCadastro = document.getElementById("form-cadastro");
 const inputNome = document.getElementById("cadastro-nome");
@@ -113,7 +116,7 @@ function trocarTela(nome) {
         if (link.getAttribute("data-tela") === nome) {
             link.classList.add("ativo");
             link.setAttribute("aria-current", "page");
-            topoTitulo.textContent = link.textContent;
+            topoTitulo.textContent = (link.textContent || "").trim();
         }
         else {
             link.classList.remove("ativo");
@@ -235,6 +238,49 @@ function criarLinhaReserva(reserva, mostrarDevolucao) {
     tr.appendChild(tdAcao);
     return tr;
 }
+// Ícone do arquivo index.html (bloco <svg> com os <symbol>)
+function criarIcone(nome) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icone");
+    svg.setAttribute("aria-hidden", "true");
+    const uso = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    uso.setAttribute("href", "#i-" + nome);
+    svg.appendChild(uso);
+    return svg;
+}
+// Tempo desde uma data: "agora", "15 min", "1 h 20 min", "2 d 3 h"
+function tempoDesde(data) {
+    const minutos = Math.max(0, Math.floor((Date.now() - new Date(data).getTime()) / 60000));
+    if (minutos < 1) {
+        return "agora";
+    }
+    if (minutos < 60) {
+        return minutos + " min";
+    }
+    const horas = Math.floor(minutos / 60);
+    if (horas < 24) {
+        const resto = minutos % 60;
+        return resto > 0 ? horas + " h " + resto + " min" : horas + " h";
+    }
+    const dias = Math.floor(horas / 24);
+    const restoHoras = horas % 24;
+    return restoHoras > 0 ? dias + " d " + restoHoras + " h" : dias + " d";
+}
+// Data curta para a linha do tempo: "hoje, 16:11", "ontem, 09:30" ou "04/12, 14:00"
+function dataCurta(data) {
+    const d = new Date(data);
+    const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const hoje = new Date();
+    const ontem = new Date();
+    ontem.setDate(hoje.getDate() - 1);
+    if (d.toDateString() === hoje.toDateString()) {
+        return "hoje, " + hora;
+    }
+    if (d.toDateString() === ontem.toDateString()) {
+        return "ontem, " + hora;
+    }
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hora;
+}
 // ---------- PAINEL ----------
 function mostrarIndicadores() {
     let salasUso = 0;
@@ -268,6 +314,23 @@ function mostrarIndicadores() {
     salasEmUso.classList.toggle("tem-uso", salasUso > 0);
     equipEmUso.classList.toggle("tem-uso", equipUso > 0);
     reservasAtivas.textContent = String(reservasEmAberto().length);
+    // contexto do número: "de 3 em uso"
+    salasTotal.textContent = "de " + (salasUso + salasLivres) + " em uso";
+    equipTotal.textContent = "de " + (equipUso + equipLivres) + " em uso";
+    // há quanto tempo está a retirada mais antiga ainda não devolvida
+    const abertas = reservasEmAberto();
+    if (abertas.length === 0) {
+        reservasMaisAntiga.textContent = "Nenhuma retirada em aberto";
+    }
+    else {
+        let maisAntiga = abertas[0];
+        for (const reserva of abertas) {
+            if (new Date(reserva.dataRetirada) < new Date(maisAntiga.dataRetirada)) {
+                maisAntiga = reserva;
+            }
+        }
+        reservasMaisAntiga.textContent = "Mais antiga há " + tempoDesde(maisAntiga.dataRetirada);
+    }
     // a parte vermelha da barra é a porcentagem em uso
     const totalSalas = salasUso + salasLivres;
     const totalEquip = equipUso + equipLivres;
@@ -285,37 +348,86 @@ function mostrarCartoesRecursos() {
         return;
     }
     for (const recurso of listaDeRecursos) {
+        const reserva = reservaDoRecurso(recurso.id);
+        const emUso = !recurso.disponivel;
         const item = document.createElement("article");
-        item.className = "item-recurso";
-        const info = document.createElement("div");
-        if (recurso.disponivel) {
-            info.appendChild(criarElemento("span", "etiqueta etiqueta-disponivel", "Disponível"));
+        item.className = emUso ? "item-recurso item-recurso-em-uso" : "item-recurso";
+        // topo: ícone do tipo + etiqueta com bolinha de status
+        const topo = document.createElement("div");
+        topo.className = "item-recurso-topo";
+        const icone = document.createElement("span");
+        icone.className = "item-recurso-icone";
+        icone.appendChild(criarIcone(recurso.tipo === "SALA" ? "sala" : "equipamento"));
+        topo.appendChild(icone);
+        topo.appendChild(criarElemento("span", emUso ? "etiqueta etiqueta-em-uso etiqueta-ponto" : "etiqueta etiqueta-disponivel etiqueta-ponto", emUso ? "Em uso" : "Disponível"));
+        item.appendChild(topo);
+        item.appendChild(criarElemento("p", "item-recurso-nome", recurso.nome));
+        // em uso: quem está com ele e há quanto tempo; livre: patrimônio e tipo
+        if (emUso && reserva) {
+            item.appendChild(criarElemento("p", "item-recurso-detalhe", reserva.responsavel));
+            const tempo = criarElemento("p", "item-recurso-tempo", "");
+            tempo.appendChild(criarIcone("relogio"));
+            tempo.appendChild(document.createTextNode("Em uso há " + tempoDesde(reserva.dataRetirada)));
+            item.appendChild(tempo);
+            item.appendChild(criarBotaoCheckin(reserva.id, "Devolver"));
         }
         else {
-            info.appendChild(criarElemento("span", "etiqueta etiqueta-em-uso", "Em uso"));
-        }
-        info.appendChild(criarElemento("p", "item-recurso-nome", recurso.nome));
-        info.appendChild(criarElemento("p", "item-recurso-detalhe", recurso.patrimonio));
-        item.appendChild(info);
-        // se está em uso, mostra o responsável e o botão de devolver
-        const reserva = reservaDoRecurso(recurso.id);
-        if (!recurso.disponivel && reserva) {
-            info.appendChild(criarElemento("p", "item-recurso-detalhe", "Resp: " + reserva.responsavel));
-            item.appendChild(criarBotaoCheckin(reserva.id, "Devolver (check-in)"));
+            item.appendChild(criarElemento("p", "item-recurso-detalhe", recurso.patrimonio + " · " + nomeDoTipo(recurso.tipo)));
+            if (!emUso) {
+                item.appendChild(criarBotaoReservar(recurso.id));
+            }
         }
         cartoesRecursos.appendChild(item);
     }
 }
+// Leva para a tela de Reservas com o recurso já escolhido
+function criarBotaoReservar(recursoId) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao botao-texto";
+    botao.textContent = "Reservar →";
+    botao.addEventListener("click", function () {
+        location.hash = "reservas";
+        trocarTela("reservas"); // mostra a tela já, para o foco funcionar
+        selectRecurso.value = String(recursoId);
+        inputResponsavel.focus();
+    });
+    return botao;
+}
+// Linha do tempo: cada reserva vira até 2 eventos (retirada e devolução)
 function mostrarRecentes() {
-    tabelaRecentes.innerHTML = "";
-    // só as 5 últimas (a API já manda da mais nova para a mais antiga)
-    const recentes = listaDeReservas.slice(0, 5);
-    if (recentes.length === 0) {
-        linhaVazia(tabelaRecentes, 6, "Nenhuma movimentação ainda.");
+    linhaDoTempo.innerHTML = "";
+    const eventos = [];
+    for (const reserva of listaDeReservas) {
+        eventos.push({ tipo: "retirada", data: reserva.dataRetirada, reserva: reserva });
+        if (reserva.dataDevolucao) {
+            eventos.push({ tipo: "devolucao", data: reserva.dataDevolucao, reserva: reserva });
+        }
+    }
+    // mais recentes primeiro, só os 6 últimos
+    eventos.sort(function (a, b) {
+        return new Date(b.data).getTime() - new Date(a.data).getTime();
+    });
+    const ultimos = eventos.slice(0, 6);
+    if (ultimos.length === 0) {
+        linhaDoTempo.appendChild(criarElemento("li", "linha-do-tempo-vazia", "Nenhuma movimentação ainda."));
         return;
     }
-    for (const reserva of recentes) {
-        tabelaRecentes.appendChild(criarLinhaReserva(reserva, true));
+    for (const evento of ultimos) {
+        const li = document.createElement("li");
+        li.className = "evento evento-" + evento.tipo;
+        const marcador = document.createElement("span");
+        marcador.className = "evento-marcador";
+        marcador.appendChild(criarIcone(evento.tipo));
+        li.appendChild(marcador);
+        const texto = document.createElement("div");
+        texto.className = "evento-texto";
+        const acao = evento.tipo === "retirada" ? "Retirada" : "Devolução";
+        texto.appendChild(criarElemento("p", "evento-titulo", acao + " · " + evento.reserva.recursoNome));
+        texto.appendChild(criarElemento("p", "evento-detalhe", evento.reserva.responsavel));
+        texto.appendChild(criarElemento("time", "evento-hora", dataCurta(evento.data)));
+        li.appendChild(texto);
+        linhaDoTempo.appendChild(li);
     }
 }
 // ---------- RECURSOS ----------
@@ -431,6 +543,13 @@ async function atualizarTela() {
         mostrarMensagem("Erro ao conectar com o servidor. Ele está rodando?", "erro");
     }
 }
+// Os tempos ("em uso há 15 min") andam sozinhos a cada minuto
+setInterval(function () {
+    if (listaDeRecursos.length > 0) {
+        mostrarIndicadores();
+        mostrarCartoesRecursos();
+    }
+}, 60000);
 // ---------- Ações ----------
 // RF01 - cadastro
 formCadastro.addEventListener("submit", async function (evento) {
