@@ -30,6 +30,7 @@
   --azul: #2f6fd6;
 
   --raio: 8px;
+  --raio-cartao: 12px;
 }
 
 * {
@@ -43,7 +44,7 @@ body {
   background-color: var(--marfim);
   color: var(--carvao);
   line-height: 1.5;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 h1, h2, h3 {
@@ -180,20 +181,21 @@ h1, h2, h3 {
 /* ---------- Menu lateral ---------- */
 .menu-lateral {
   width: 220px;
-  /* vermelho escuro do Design System (Ação / hover): texto branco fica com contraste 6:1 */
-  background-color: var(--acao-hover);
+  /* Direção A (clínico claro): menu branco, vermelho só no item ativo */
+  background-color: var(--superficie);
+  border-right: 1px solid var(--borda);
   padding: 24px 12px;
 }
 
 .logo {
-  color: var(--superficie);
+  color: var(--carvao);
   font-size: 24px;
   padding: 0 12px;
   margin-bottom: 32px;
 }
 
 .logo strong {
-  color: var(--superficie);
+  color: var(--vermelho);
 }
 
 /* no login o fundo é branco, então o "Room" volta a ser vermelho */
@@ -207,7 +209,8 @@ h1, h2, h3 {
 
 .menu-link {
   display: block;
-  color: var(--superficie);
+  color: var(--taupe);
+  font-weight: 500;
   text-decoration: none;
   padding: 10px 12px;
   border-radius: var(--raio);
@@ -216,20 +219,22 @@ h1, h2, h3 {
 }
 
 .menu-link:hover {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: var(--marfim);
+  color: var(--carvao);
 }
 
-/* item ativo: fundo branco e texto vermelho escuro (contraste 6:1) */
+/* item ativo: fundo vermelho claro, texto vermelho escuro e faixa vermelha */
 .menu-link.ativo {
-  background-color: var(--superficie);
-  color: var(--acao-hover);
+  background-color: var(--acao-fundo-claro);
+  color: var(--acao-pressionado);
   font-weight: bold;
-  border-left-color: var(--carvao);
+  border-left-color: var(--vermelho);
+  border-radius: 0 var(--raio) var(--raio) 0;
 }
 
 /* contorno visível para quem navega pelo teclado */
 .menu-link:focus-visible {
-  outline: 2px solid var(--superficie);
+  outline: 2px solid var(--vermelho);
   outline-offset: 2px;
 }
 
@@ -244,7 +249,8 @@ h1, h2, h3 {
 }
 
 .topo-titulo {
-  font-size: 20px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
 }
 
 .topo-usuario {
@@ -262,19 +268,24 @@ h1, h2, h3 {
 
 /* ---------- Conteúdo ---------- */
 .conteudo {
-  padding: 24px;
+  padding: 28px;
 }
 
+/* o nome da tela já aparece no topo; o título fica só para leitores de tela */
 .titulo-secao {
-  font-size: 20px;
-  margin-bottom: 12px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .cartao {
   background-color: var(--superficie);
   border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  padding: 20px;
+  border-radius: var(--raio-cartao);
+  padding: 24px;
 }
 
 .cartao h3 {
@@ -332,37 +343,65 @@ h1, h2, h3 {
 .indicador {
   background-color: var(--superficie);
   border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  padding: 16px 16px 0;
-  overflow: hidden;
+  border-radius: var(--raio-cartao);
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
 }
 
 .indicador h3 {
-  font-size: 16px;
-}
-
-.indicador-valor {
-  font-size: 18px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--taupe);
-  padding-bottom: 16px;
 }
 
-.texto-em-uso {
+/* número grande: é a informação mais importante do painel */
+.indicador-numero {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.indicador-numero span:first-child {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--carvao);
+  font-variant-numeric: tabular-nums;
+}
+
+.indicador-unidade {
+  font-size: 15px;
+  color: var(--taupe);
+}
+
+.indicador-apoio {
+  font-size: 14px;
+  color: var(--taupe);
+  margin: 4px 0 14px;
+}
+
+/* número vermelho só quando existe recurso em uso */
+.indicador-numero span.tem-uso:first-child {
   color: var(--vermelho);
-  font-weight: bold;
 }
 
 /* barra: parte vermelha = em uso, resto verde = disponível */
 .barra {
-  height: 5px;
-  background-color: var(--verde);
-  margin: 0 -16px;
+  height: 6px;
+  background-color: var(--verde-fundo);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: auto;
 }
 
 .barra-preenchida {
-  height: 5px;
+  height: 6px;
   width: 0;
   background-color: var(--vermelho);
+  border-radius: 3px;
 }
 
 /* ---------- Telas (só uma aparece por vez) ---------- */
@@ -381,7 +420,7 @@ h1, h2, h3 {
 /* formulário à esquerda e tabela à direita */
 .grade-tela {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr); /* minmax(0) deixa a tabela rolar */
+  grid-template-columns: 320px minmax(0, 1fr); /* minmax(0) deixa a tabela rolar */
   gap: 20px;
   align-items: start;
 }
@@ -461,7 +500,7 @@ h1, h2, h3 {
 }
 
 .ajuda {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--taupe);
   margin-top: 4px;
 }
@@ -541,18 +580,22 @@ h1, h2, h3 {
 
 .item-recurso {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start; /* todos os cartões alinhados pelo topo */
+  gap: 12px;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
-  padding: 12px;
+  padding: 14px 16px;
+  background-color: var(--superficie);
+}
+
+.item-recurso .botao {
+  margin-top: auto;
 }
 
 .item-recurso-nome {
   font-weight: bold;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .item-recurso-detalhe {
@@ -563,20 +606,21 @@ h1, h2, h3 {
 /* ---------- Etiquetas ---------- */
 .etiqueta {
   display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: bold;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .etiqueta-disponivel {
-  background-color: var(--verde);
-  color: var(--superficie);
+  background-color: var(--verde-fundo);
+  color: var(--verde);
 }
 
 .etiqueta-em-uso {
-  background-color: var(--vermelho);
-  color: var(--superficie);
+  background-color: var(--acao-fundo-claro);
+  color: var(--acao-pressionado);
 }
 
 .etiqueta-aberto {
@@ -605,18 +649,28 @@ td {
   text-align: left;
   padding: 12px;
   border-bottom: 1px solid var(--borda);
-  white-space: nowrap;
+  vertical-align: middle;
 }
 
 th {
   background-color: var(--marfim);
   color: var(--taupe);
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background-color: var(--marfim);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .texto-pequeno {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--taupe);
 }
 
@@ -643,6 +697,13 @@ th {
   .menu-lateral {
     width: 100%;
     padding: 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .menu-link.ativo {
+    border-left-color: transparent;
+    border-radius: var(--raio);
   }
 
   .logo {
@@ -669,12 +730,17 @@ th {
   }
 
   .topo {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
     gap: 8px;
+    padding: 12px 16px;
   }
 
-  .usuario-info {
-    align-items: flex-start;
+  /* no celular o nome do usuário some; ficam iniciais, perfil e Sair */
+  #usuario-nome-topo {
+    display: none;
+  }
+
+  .indicador-numero span:first-child {
+    font-size: 34px;
   }
 }

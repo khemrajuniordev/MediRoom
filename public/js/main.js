@@ -8,6 +8,7 @@ let listaDeRecursos = [];
 let listaDeReservas = [];
 // ---------- Elementos da página ----------
 const mensagem = document.getElementById("mensagem");
+const topoTitulo = document.querySelector(".topo-titulo");
 // Painel
 const salasEmUso = document.getElementById("salas-em-uso");
 const salasDisponiveis = document.getElementById("salas-disponiveis");
@@ -106,14 +107,17 @@ function trocarTela(nome) {
     }
     const escolhida = document.getElementById("tela-" + nome);
     escolhida.classList.add("ativa");
-    // marca o link do menu
+    // marca o link do menu e mostra o nome da tela no topo
     const links = document.querySelectorAll(".menu-link");
     for (const link of links) {
         if (link.getAttribute("data-tela") === nome) {
             link.classList.add("ativo");
+            link.setAttribute("aria-current", "page");
+            topoTitulo.textContent = link.textContent;
         }
         else {
             link.classList.remove("ativo");
+            link.removeAttribute("aria-current");
         }
     }
     window.scrollTo(0, 0);
@@ -255,16 +259,24 @@ function mostrarIndicadores() {
             }
         }
     }
-    salasEmUso.textContent = salasUso + " em uso";
-    salasDisponiveis.textContent = salasLivres + " disponíveis";
-    equipEmUso.textContent = equipUso + " em uso";
-    equipDisponiveis.textContent = equipLivres + " disponíveis";
+    // o número fica grande no cartão; o texto "em uso" já está no HTML
+    salasEmUso.textContent = String(salasUso);
+    salasDisponiveis.textContent = textoDisponiveis(salasLivres);
+    equipEmUso.textContent = String(equipUso);
+    equipDisponiveis.textContent = textoDisponiveis(equipLivres);
+    // o número fica vermelho só quando tem algo em uso
+    salasEmUso.classList.toggle("tem-uso", salasUso > 0);
+    equipEmUso.classList.toggle("tem-uso", equipUso > 0);
     reservasAtivas.textContent = String(reservasEmAberto().length);
     // a parte vermelha da barra é a porcentagem em uso
     const totalSalas = salasUso + salasLivres;
     const totalEquip = equipUso + equipLivres;
     barraSalas.style.width = (totalSalas > 0 ? (salasUso / totalSalas) * 100 : 0) + "%";
     barraEquip.style.width = (totalEquip > 0 ? (equipUso / totalEquip) * 100 : 0) + "%";
+}
+// "1 disponível" no singular, "3 disponíveis" no plural
+function textoDisponiveis(quantidade) {
+    return quantidade + (quantidade === 1 ? " disponível" : " disponíveis");
 }
 function mostrarCartoesRecursos() {
     cartoesRecursos.innerHTML = "";
