@@ -8,13 +8,27 @@
 </head>
 <body>
 
+  <!-- Ícones (SVG desenhados no próprio projeto, funcionam sem internet).
+       Uso: <svg class="icone"><use href="#i-nome"></use></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-painel" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="8" rx="1"/><rect x="4" y="16" width="6" height="4" rx="1"/><rect x="14" y="12" width="6" height="8" rx="1"/><rect x="14" y="4" width="6" height="4" rx="1"/></symbol>
+    <symbol id="i-recursos" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="i-reservas" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h.01M13 12h2M9 16h.01M13 16h2"/></symbol>
+    <symbol id="i-historico" viewBox="0 0 24 24"><path d="M12 8v4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4M3 20v-5h5"/></symbol>
+    <symbol id="i-sala" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M14 12v.01"/></symbol>
+    <symbol id="i-equipamento" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M9 16v4M15 16v4"/><path d="M6 10h2.5l1.5 2.5 2.5-5 1.5 2.5H18"/></symbol>
+    <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-retirada" viewBox="0 0 24 24"><path d="M17 7 7 17M8 7h9v9"/></symbol>
+    <symbol id="i-devolucao" viewBox="0 0 24 24"><path d="M17 7 7 17M16 17H7V8"/></symbol>
+  </svg>
+
   <!-- =====================================================
        LOGIN
        (autenticação e perfis são gerenciados pela API)
        ===================================================== -->
   <section id="tela-login" class="login escondido">
     <form id="form-login" class="cartao login-caixa" aria-labelledby="titulo-login" novalidate>
-      <p class="logo">Medi<strong>Room</strong></p>
+      <p class="logo"><span class="logo-marca" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span>Medi<strong>Room</strong></span></p>
       <h1 id="titulo-login">Entrar</h1>
       <p class="login-texto">Acesse com seu e-mail e senha.</p>
 
@@ -41,7 +55,7 @@
        ===================================================== -->
   <section id="tela-cadastro" class="login escondido">
     <form id="form-cadastro-usuario" class="cartao login-caixa" aria-labelledby="titulo-cadastro-usuario" novalidate>
-      <p class="logo">Medi<strong>Room</strong></p>
+      <p class="logo"><span class="logo-marca" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span>Medi<strong>Room</strong></span></p>
       <h1 id="titulo-cadastro-usuario">Cadastrar perfil</h1>
       <p class="login-texto">Escolha o tipo de perfil e informe os dados de acesso.</p>
 
@@ -91,14 +105,14 @@
 
     <!-- Menu lateral -->
     <aside class="menu-lateral">
-      <p class="logo">Medi<strong>Room</strong></p>
+      <p class="logo"><span class="logo-marca" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span>Medi<strong>Room</strong></span></p>
 
       <nav aria-label="Menu principal">
         <ul class="menu">
-          <li><a href="#painel" class="menu-link" data-tela="painel">Painel</a></li>
-          <li><a href="#recursos" class="menu-link" data-tela="recursos">Recursos</a></li>
-          <li><a href="#reservas" class="menu-link" data-tela="reservas">Reservas</a></li>
-          <li><a href="#historico" class="menu-link" data-tela="historico">Histórico</a></li>
+          <li><a href="#painel" class="menu-link" data-tela="painel"><svg class="icone" aria-hidden="true"><use href="#i-painel"></use></svg>Painel</a></li>
+          <li><a href="#recursos" class="menu-link" data-tela="recursos"><svg class="icone" aria-hidden="true"><use href="#i-recursos"></use></svg>Recursos</a></li>
+          <li><a href="#reservas" class="menu-link" data-tela="reservas"><svg class="icone" aria-hidden="true"><use href="#i-reservas"></use></svg>Reservas</a></li>
+          <li><a href="#historico" class="menu-link" data-tela="historico"><svg class="icone" aria-hidden="true"><use href="#i-historico"></use></svg>Histórico</a></li>
         </ul>
       </nav>
     </aside>
@@ -133,26 +147,41 @@
 
           <div class="indicadores">
             <article class="indicador">
-              <h3>Salas cirúrgicas</h3>
-              <p class="indicador-valor">
-                <span id="salas-em-uso" class="texto-em-uso">0 em uso</span>
-                / <span id="salas-disponiveis">0 disponíveis</span>
+              <div class="indicador-topo">
+                <h3>Salas cirúrgicas</h3>
+                <span class="indicador-icone"><svg class="icone" aria-hidden="true"><use href="#i-sala"></use></svg></span>
+              </div>
+              <p class="indicador-numero">
+                <span id="salas-em-uso" class="texto-em-uso">0</span>
+                <span id="salas-total" class="indicador-unidade">em uso</span>
               </p>
+              <p id="salas-disponiveis" class="indicador-apoio">0 disponíveis</p>
               <div class="barra"><div id="barra-salas" class="barra-preenchida"></div></div>
             </article>
 
             <article class="indicador">
-              <h3>Equipamentos portáteis</h3>
-              <p class="indicador-valor">
-                <span id="equip-em-uso" class="texto-em-uso">0 em uso</span>
-                / <span id="equip-disponiveis">0 disponíveis</span>
+              <div class="indicador-topo">
+                <h3>Equipamentos portáteis</h3>
+                <span class="indicador-icone indicador-icone-acao"><svg class="icone" aria-hidden="true"><use href="#i-equipamento"></use></svg></span>
+              </div>
+              <p class="indicador-numero">
+                <span id="equip-em-uso" class="texto-em-uso">0</span>
+                <span id="equip-total" class="indicador-unidade">em uso</span>
               </p>
+              <p id="equip-disponiveis" class="indicador-apoio">0 disponíveis</p>
               <div class="barra"><div id="barra-equip" class="barra-preenchida"></div></div>
             </article>
 
             <article class="indicador">
-              <h3>Solicitações ativas</h3>
-              <p class="indicador-valor"><span id="reservas-ativas">0</span> no momento</p>
+              <div class="indicador-topo">
+                <h3>Solicitações ativas</h3>
+                <span class="indicador-icone indicador-icone-alerta"><svg class="icone" aria-hidden="true"><use href="#i-relogio"></use></svg></span>
+              </div>
+              <p class="indicador-numero">
+                <span id="reservas-ativas">0</span>
+                <span class="indicador-unidade">em aberto</span>
+              </p>
+              <p id="reservas-mais-antiga" class="indicador-apoio">Nenhuma retirada em aberto</p>
             </article>
           </div>
 
@@ -162,39 +191,28 @@
             <a href="#reservas" class="botao botao-secundario botao-link">Registrar retirada</a>
           </div>
 
+          <div class="grade-painel">
+
           <!-- Status de cada recurso -->
-          <section class="cartao bloco" aria-labelledby="titulo-monitoramento">
-            <h3 id="titulo-monitoramento">Ativos e monitoramento em tempo real</h3>
+          <section class="cartao" aria-labelledby="titulo-monitoramento">
+            <h3 id="titulo-monitoramento" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Ativos e monitoramento em tempo real</h3>
             <div id="lista-recursos" class="lista-recursos">
               <p>Carregando...</p>
             </div>
           </section>
 
-          <!-- Últimas movimentações -->
+          <!-- Últimas movimentações (linha do tempo) -->
           <section class="cartao" aria-labelledby="titulo-recentes">
             <div class="cartao-topo">
-              <h3 id="titulo-recentes">Histórico recente de movimentações</h3>
-              <a href="#historico" class="link">Ver histórico completo</a>
+              <h3 id="titulo-recentes" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-historico"></use></svg></span>Últimas movimentações</h3>
+              <a href="#historico" class="link">Ver tudo</a>
             </div>
-
-            <div class="tabela-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Ativo/Patrimônio</th>
-                    <th scope="col">Responsável</th>
-                    <th scope="col">Procedimento</th>
-                    <th scope="col">Retirada</th>
-                    <th scope="col">Devolução</th>
-                    <th scope="col">Ação</th>
-                  </tr>
-                </thead>
-                <tbody id="tabela-recentes">
-                  <tr><td colspan="6">Carregando...</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <ol id="linha-do-tempo" class="linha-do-tempo">
+              <li>Carregando...</li>
+            </ol>
           </section>
+
+          </div>
         </section>
 
         <!-- =====================================================
@@ -207,7 +225,7 @@
 
             <!-- Cadastro -->
             <form id="form-cadastro" class="cartao formulario" aria-labelledby="titulo-cadastro">
-              <h3 id="titulo-cadastro">Cadastrar ativo hospitalar</h3>
+              <h3 id="titulo-cadastro" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Cadastrar ativo hospitalar</h3>
 
               <div class="campo">
                 <label for="cadastro-nome">Nome do recurso</label>
@@ -234,7 +252,7 @@
 
             <!-- Lista de recursos -->
             <section class="cartao" aria-labelledby="titulo-lista-recursos">
-              <h3 id="titulo-lista-recursos">Ativos cadastrados</h3>
+              <h3 id="titulo-lista-recursos" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-painel"></use></svg></span>Ativos cadastrados</h3>
 
               <div class="filtros">
                 <div class="campo">
@@ -256,15 +274,14 @@
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Nome</th>
+                      <th scope="col">Recurso</th>
                       <th scope="col">Patrimônio</th>
-                      <th scope="col">Tipo</th>
                       <th scope="col">Status</th>
                       <th scope="col">Responsável atual</th>
                     </tr>
                   </thead>
                   <tbody id="tabela-recursos">
-                    <tr><td colspan="5">Carregando...</td></tr>
+                    <tr><td colspan="4">Carregando...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -283,7 +300,7 @@
 
             <!-- Retirada -->
             <form id="form-checkout" class="cartao formulario" aria-labelledby="titulo-checkout">
-              <h3 id="titulo-checkout">Registrar retirada (check-out)</h3>
+              <h3 id="titulo-checkout" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-retirada"></use></svg></span>Retirada (check-out)</h3>
 
               <div class="campo">
                 <label for="checkout-recurso">Selecionar recurso</label>
@@ -307,7 +324,7 @@
 
             <!-- Reservas em aberto -->
             <section class="cartao" aria-labelledby="titulo-abertas">
-              <h3 id="titulo-abertas">Reservas em aberto</h3>
+              <h3 id="titulo-abertas" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-relogio"></use></svg></span>Reservas em aberto</h3>
 
               <div class="tabela-container">
                 <table>
