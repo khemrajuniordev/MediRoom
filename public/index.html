@@ -32,10 +32,7 @@
 
       <button type="submit" class="botao botao-primario">Entrar</button>
 
-      <p class="login-rodape">
-        Não tem conta?
-        <button id="ir-para-cadastro" type="button" class="botao-texto">Cadastre-se</button>
-      </p>
+      <p class="login-rodape">Contas novas são cadastradas pela equipe de TI.</p>
     </form>
   </section>
 
@@ -45,10 +42,20 @@
   <section id="tela-cadastro" class="login escondido">
     <form id="form-cadastro-usuario" class="cartao login-caixa" aria-labelledby="titulo-cadastro-usuario" novalidate>
       <p class="logo">Medi<strong>Room</strong></p>
-      <h1 id="titulo-cadastro-usuario">Criar conta</h1>
-      <p class="login-texto">Preencha seus dados para acessar o sistema.</p>
+      <h1 id="titulo-cadastro-usuario">Cadastrar perfil</h1>
+      <p class="login-texto">Escolha o tipo de perfil e informe os dados de acesso.</p>
 
       <p id="cadastro-aviso" class="aviso escondido" role="alert"></p>
+
+      <div class="campo">
+        <label for="usuario-perfil-cadastro">Perfil</label>
+        <select id="usuario-perfil-cadastro" name="perfil" required>
+          <option value="">Selecione</option>
+          <option value="TI">TI</option>
+          <option value="ENFERMEIRA">Enfermeiro(a)</option>
+          <option value="MEDICO">Médico(a)</option>
+        </select>
+      </div>
 
       <div class="campo">
         <label for="usuario-nome">Nome completo</label>
@@ -62,16 +69,6 @@
       </div>
 
       <div class="campo">
-        <label for="usuario-perfil-cadastro">Perfil</label>
-        <select id="usuario-perfil-cadastro" name="perfil" required>
-          <option value="">Selecione</option>
-          <option value="TI">TI</option>
-          <option value="MEDICO">Médico</option>
-          <option value="ENFERMEIRA">Enfermeira</option>
-        </select>
-      </div>
-
-      <div class="campo">
         <label for="usuario-senha">Senha</label>
         <input id="usuario-senha" name="senha" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password" required minlength="6" aria-describedby="ajuda-senha" />
         <small id="ajuda-senha" class="ajuda">Mínimo de 6 caracteres.</small>
@@ -82,11 +79,10 @@
         <input id="usuario-senha-confirmar" name="confirmar" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
       </div>
 
-      <button type="submit" class="botao botao-primario">Criar conta</button>
+      <button type="submit" class="botao botao-primario">Criar perfil</button>
 
       <p class="login-rodape">
-        Já tem conta?
-        <button id="ir-para-login" type="button" class="botao-texto">Entrar</button>
+        <button id="botao-voltar-cadastro" type="button" class="botao-texto">Voltar ao sistema</button>
       </p>
     </form>
   </section>
@@ -114,17 +110,7 @@
         <h1 class="topo-titulo">MediRoom</h1>
 
         <div class="topo-direita">
-          <!-- Só aparece para o ADM: troca o perfil sem sair -->
-          <div id="caixa-ver-como" class="ver-como escondido">
-            <label for="ver-como">Ver como</label>
-            <select id="ver-como">
-              <option value="ADM">Administrador</option>
-              <option value="TI">TI</option>
-              <option value="MEDICO">Médico</option>
-              <option value="ENFERMEIRA">Enfermeira</option>
-            </select>
-          </div>
-
+          <button id="botao-criar-perfil" type="button" class="botao botao-secundario escondido">Cadastrar perfil</button>
           <div class="usuario-info">
             <span id="usuario-nome-topo" class="usuario-email"></span>
             <span id="usuario-perfil" class="etiqueta etiqueta-perfil"></span>
