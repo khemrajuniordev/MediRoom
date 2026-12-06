@@ -142,29 +142,35 @@ export async function checkout(req: Request, res: Response) {
             return res.status(404).json({ erro: "Recurso nao encontrado" });
         }
 
-        // Hidrata o modelo com o estado persistido e recusa recurso ocupado.
+        // Hidrata o modelo com o estado persistido no banco.
         const recurso = criarRecurso(busca.rows[0]);
-        if (!recurso.disponivel) {
+
+        // Regra de dominio: o construtor chama recurso.reservar(), que lanca
+        // erro se o recurso ja estiver em uso. E aqui que a retirada e barrada.
+        // O ID ainda e 0 porque a reserva so ganha ID depois do INSERT.
+        let movimentacao: MovimentacaoReserva;
+        try {
+            movimentacao = new MovimentacaoReserva(
+                0,
+                recurso,
+                responsavel.trim(),
+                procedimento.trim()
+            );
+        } catch (erroDominio) {
             await client.query("ROLLBACK");
-            return res.status(409).json({ erro: "Recurso indisponivel no momento" });
+            const mensagem = erroDominio instanceof Error
+                ? erroDominio.message
+                : "Recurso indisponivel no momento";
+            return res.status(409).json({ erro: mensagem });
         }
 
-        // O banco gera o ID e data_retirada; a linha ainda nao esta confirmada.
+        // Grava a movimentacao aprovada pelo dominio; ainda nao esta confirmada.
         const reserva = await client.query<ReservaRow>(
-            `INSERT INTO reservas (recurso_id, responsavel, procedimento)
-             VALUES ($1, $2, $3) RETURNING *`,
-            [recurso_id, responsavel.trim(), procedimento.trim()]
+            `INSERT INTO reservas (recurso_id, responsavel, procedimento, data_retirada)
+             VALUES ($1, $2, $3, $4) RETURNING *`,
+            [recurso_id, movimentacao.responsavel, movimentacao.procedimento, movimentacao.dataRetirada]
         );
-
-        // A movimentacao recebe o ID/data do banco. Seu construtor chama
-        // recurso.reservar(), aplicando a regra OO de indisponibilidade.
-        const movimentacao = new MovimentacaoReserva(
-            reserva.rows[0].id,
-            recurso,
-            reserva.rows[0].responsavel,
-            reserva.rows[0].procedimento,
-            reserva.rows[0].data_retirada
-        );
+        movimentacao.id = reserva.rows[0].id;
 
         // Persiste o estado definido pela entidade antes de confirmar a reserva.
         await client.query(

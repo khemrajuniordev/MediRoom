@@ -1,30 +1,171 @@
-# MediRoom
+# MediRoom — Sistema de Rastreabilidade Hospitalar
 
-Aplicação de rastreabilidade de recursos hospitalares com interface web, API Express e PostgreSQL.
+Trilha Fullstack TypeScript | Projeto 06
+
+Aplicação web para gerenciar a disponibilidade de salas cirúrgicas e controlar o empréstimo (check-out e check-in) de equipamentos médicos portáteis críticos (desfibriladores, aparelhos de ultrassom, monitores multiparamétricos, entre outros) entre equipes médicas.
+
+## Índice
+
+- [Visão geral e requisitos](#visão-geral-e-requisitos)
+- [Arquitetura e tecnologias](#arquitetura-e-tecnologias)
+- [Estrutura de pastas](#estrutura-de-pastas)
+- [Configuração local](#configuração-local)
+- [Rotas da API REST](#rotas-da-api-rest)
+- [Testes automatizados](#testes-automatizados)
+- [Cenários de validação (banca)](#cenários-de-validação-banca)
+- [Equipe e divisão de responsabilidades](#equipe-e-divisão-de-responsabilidades)
+
+## Visão geral e requisitos
+
+O MediRoom resolve o gargalo de localização e disponibilidade de ativos críticos em ambientes hospitalares, garantindo rastreabilidade e bloqueio automático contra retiradas simultâneas.
+
+- **RF01 — Cadastro de ativos:** cadastra salas cirúrgicas e equipamentos médicos com código de `patrimonio` único (`UNIQUE`) e status inicial `disponivel = true`.
+- **RF02 — Retirada (check-out):** registra o empréstimo exigindo `responsavel` (equipe/profissional) e `procedimento`, alterando o ativo para `disponivel = false` e bloqueando novas retiradas enquanto estiver em uso.
+- **RF03 — Devolução (check-in):** registra o retorno do equipamento ou a liberação da sala, preenchendo `data_devolucao` e restaurando `disponivel = true`.
+- **RF04 — Histórico de reservas:** lista movimentações ativas (`data_devolucao IS NULL`) e concluídas, com responsável, procedimento, recurso e datas.
+- **Acesso:** o sistema exige login. Usuários de TI cadastram os perfis (TI, Enfermeiro(a), Médico(a)).
+
+## Arquitetura e tecnologias
+
+- **Backend:** Node.js, Express e TypeScript, com Programação Orientada a Objetos. As regras de negócio ficam nas classes `RecursoHospitalar` (métodos `reservar()` e `liberar()`) e `MovimentacaoReserva`.
+- **Banco de dados:** PostgreSQL (biblioteca `pg`). Check-out e check-in rodam em transação com `SELECT ... FOR UPDATE`, e um índice único impede duas reservas ativas para o mesmo recurso.
+- **Autenticação:** senhas guardadas com hash `scrypt`; sessões com token aleatório, guardado no banco apenas como hash SHA-256 e com validade de 12 horas.
+- **Frontend:** HTML5 semântico (acessível com `<label for="...">`), CSS3 responsivo e TypeScript puro (DOM e `fetch`, sem recarregar a página).
+
+## Estrutura de pastas
+
+```
+MediRoom/
+├── db/
+│   ├── schema.sql                  # Tabelas, chaves e restrições (idempotente)
+│   └── seed.sql                    # Dados de demonstração (idempotente)
+├── public/                         # Frontend servido pelo Express
+│   ├── ts/
+│   │   ├── api.ts                  # Comunicação com o backend (fetch)
+│   │   └── main.ts                 # Manipulação do DOM e eventos
+│   ├── js/                         # JavaScript compilado de ts/ (é o que o navegador carrega)
+│   ├── index.html                  # Interface principal
+│   ├── styles.css                  # Estilos responsivos e etiquetas de status
+│   └── tsconfig.json               # Compilação de ts/ para js/
+├── server/
+│   ├── src/
+│   │   ├── auth/                   # Perfis e hash de senha
+│   │   ├── controllers/            # Lógica de cada rota
+│   │   ├── db/                     # Preparação do banco (setup e bootstrap)
+│   │   ├── middleware/             # Verificação de login e de perfil TI
+│   │   ├── modelos/                # Entidades OO: RecursoHospitalar e MovimentacaoReserva
+│   │   ├── routes/                 # Definição das rotas da API
+│   │   ├── tests/                  # Testes automatizados
+│   │   ├── conexao.ts              # Pool de conexões com o PostgreSQL
+│   │   ├── testar-db.ts            # Script para testar a conexão com o banco
+│   │   └── server.ts               # Ponto de entrada do servidor Express
+│   ├── .env.example                # Modelo de variáveis de ambiente
+│   ├── package.json                # Dependências e scripts do servidor
+│   └── tsconfig.json               # Configuração do TypeScript do servidor
+└── README.md
+```
 
 ## Configuração local
 
-1. Instale e inicie o PostgreSQL.
-2. Crie o arquivo local de configuração e edite os valores:
+### Pré-requisitos
+
+- PostgreSQL (com pgAdmin ou psql)
+- Node.js 18 ou superior
+- Git
+
+### Passo a passo
+
+1. Clone o repositório e instale as dependências do servidor:
+
+   ```powershell
+   git clone https://github.com/khemrajuniordev/MediRoom.git
+   cd MediRoom
+   npm --prefix server install
+   ```
+
+2. Crie o arquivo local de configuração:
 
    ```powershell
    Copy-Item .\server\.env.example .\server\.env
    ```
 
-   Configure `DATABASE_URL` com as credenciais do PostgreSQL e `INITIAL_TI_PASSWORD` com uma senha de pelo menos 8 caracteres. Codifique caracteres especiais da senha conforme a codificação de URL. Não compartilhe nem versione `server/.env`.
+   Edite `server/.env`:
+   - `DATABASE_URL`: troque `YOUR_PASSWORD` pela senha do seu PostgreSQL. Caracteres especiais da senha precisam ser codificados para URL (por exemplo, `@` vira `%40`).
+   - `INITIAL_TI_PASSWORD`: senha de pelo menos 8 caracteres para o primeiro usuário de TI.
+
+   Não compartilhe nem envie o `server/.env` para o GitHub.
+
 3. Prepare o banco e os dados de demonstração:
 
    ```powershell
    npm --prefix server run db:setup
    ```
 
-   O usuário do banco precisa ter permissão para criar o banco `mediroom`. O schema e os dados de demonstração são aplicados de forma idempotente.
-4. Inicie o servidor:
+   O comando cria o banco `mediroom` (se o usuário tiver permissão), aplica o schema e os dados de exemplo. Pode ser rodado mais de uma vez sem duplicar nada.
+
+4. Teste a conexão (opcional). Deve aparecer `Conexão OK!` e a lista de recursos:
+
+   ```powershell
+   cd server
+   npx tsx src/testar-db.ts
+   ```
+
+5. Inicie o servidor:
 
    ```powershell
    npm --prefix server run dev
    ```
 
-   Acesse `http://localhost:3000`. As credenciais do usuário inicial TI são o e-mail definido em `INITIAL_TI_EMAIL` (por padrão `ti@mediroom.local`) e a senha definida em `INITIAL_TI_PASSWORD`.
+6. Acesse `http://localhost:3000` e entre com o e-mail de `INITIAL_TI_EMAIL` (padrão `ti@mediroom.local`) e a senha de `INITIAL_TI_PASSWORD`.
 
-O servidor aplica o schema idempotente ao iniciar. Contas antigas salvas no `localStorage` da versão anterior não são importadas automaticamente; recrie-as pela sessão TI.
+Se a conexão falhar, confira a senha no `.env`, a porta (padrão 5432) e se o PostgreSQL está ligado.
+
+## Rotas da API REST
+
+Todas as rotas, exceto o login, exigem o cabeçalho `Authorization: Bearer <token>`.
+
+| Método | Rota | Descrição | Requisito |
+|---|---|---|---|
+| POST | `/api/auth/login` | Faz login com `email` e `senha` e devolve o token da sessão. | Acesso |
+| GET | `/api/auth/me` | Retorna o usuário da sessão atual. | Acesso |
+| POST | `/api/auth/logout` | Encerra a sessão atual. | Acesso |
+| POST | `/api/usuarios` | Cadastra um perfil (`nome`, `email`, `perfil`, `senha`). Somente TI. | Acesso |
+| GET | `/api/recursos` | Lista todos os ativos e seu status (`disponivel`). | Geral |
+| POST | `/api/recursos` | Cadastra sala ou equipamento com `patrimonio` único. | RF01 |
+| POST | `/api/reservas/checkout` | Registra a retirada (`recurso_id`, `responsavel`, `procedimento`). Responde 409 se o recurso estiver em uso. | RF02 |
+| PATCH | `/api/reservas/:id/checkin` | Registra a devolução, preenche `data_devolucao` e libera o recurso. | RF03 |
+| GET | `/api/reservas?status=todas\|ativa\|concluida` | Histórico de movimentações, com filtro opcional. | RF04 |
+
+## Testes automatizados
+
+```powershell
+npm --prefix server test
+```
+
+Os testes cobrem as classes de domínio, o check-out (incluindo o cenário de conflito), o check-in, o histórico e a autenticação. Eles usam um banco simulado e não alteram os dados reais.
+
+## Cenários de validação (banca)
+
+### Cenário regular (ciclo completo)
+
+1. Cadastrar um novo equipamento com código de patrimônio inédito (RF01).
+2. Fazer o check-out informando equipe responsável e procedimento (RF02).
+3. Verificar o recurso como **Em uso** e o registro ativo no histórico (RF04).
+4. Fazer o check-in e confirmar a liberação do recurso e o preenchimento da data de devolução (RF03).
+
+### Cenário de conflito
+
+1. Selecionar um recurso que já esteja em uso (nos dados de exemplo, o **Ultrassom Portátil**).
+2. Tentar registrar uma nova retirada para o mesmo recurso.
+3. Confirmar o bloqueio: o construtor de `MovimentacaoReserva` chama `RecursoHospitalar.reservar()`, que recusa o recurso em uso. A API responde 409 e a interface mostra quem está com o recurso.
+
+## Equipe e divisão de responsabilidades
+
+- **Raj** — Scrum Master / PMO e Frontend (HTML5 semântico e CSS)
+- **Alexandre** — Banco de dados e seed (PostgreSQL)
+- **Matheus** — Modelagem orientada a objetos (TypeScript)
+- **Davi Dantas** — Backend: recursos e check-out
+- **Jaciele** — Backend: check-in e histórico
+- **Junior Buu** — Frontend: HTML5 semântico e CSS
+- **Junior** — Frontend: integração assíncrona (TS + DOM)
+- **Lucas** — Frontend: integração assíncrona (TS + DOM), QA, cenários de banca e documentação
