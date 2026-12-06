@@ -160,27 +160,6 @@ h1, h2, h3 {
   color: var(--superficie);
 }
 
-.ver-como {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  border: 1px dashed var(--vermelho);
-  border-radius: var(--raio);
-  padding: 4px 8px;
-}
-
-.ver-como select {
-  height: 32px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  font-family: inherit;
-}
-
-.ver-como.escondido {
-  display: none;
-}
-
 /* ---------- Layout ---------- */
 .layout {
   display: flex;

@@ -44,7 +44,6 @@ const formLogin = document.getElementById("form-login");
 const loginEmail = document.getElementById("login-email");
 const loginSenha = document.getElementById("login-senha");
 const loginAviso = document.getElementById("login-aviso");
-const irParaCadastro = document.getElementById("ir-para-cadastro");
 const formCadastroUsuario = document.getElementById("form-cadastro-usuario");
 const cadNome = document.getElementById("usuario-nome");
 const cadEmail = document.getElementById("usuario-email-cadastro");
@@ -52,29 +51,27 @@ const cadPerfil = document.getElementById("usuario-perfil-cadastro");
 const cadSenha = document.getElementById("usuario-senha");
 const cadConfirmar = document.getElementById("usuario-senha-confirmar");
 const cadastroAviso = document.getElementById("cadastro-aviso");
-const irParaLogin = document.getElementById("ir-para-login");
-const caixaVerComo = document.getElementById("caixa-ver-como");
-const verComo = document.getElementById("ver-como");
+const botaoVoltarCadastro = document.getElementById("botao-voltar-cadastro");
 const usuarioNomeTopo = document.getElementById("usuario-nome-topo");
 const usuarioPerfil = document.getElementById("usuario-perfil");
 const usuarioIniciais = document.getElementById("usuario-iniciais");
 const botaoSair = document.getElementById("botao-sair");
+const botaoCriarPerfil = document.getElementById("botao-criar-perfil");
 const TELAS = ["painel", "recursos", "reservas", "historico"];
 // Quais telas cada perfil pode abrir
 const PERMISSOES = {
-    ADM: ["painel", "recursos", "reservas", "historico"],
-    TI: ["painel", "recursos", "reservas", "historico"],
-    MEDICO: ["reservas"],
-    ENFERMEIRA: ["reservas"],
+    TI: TELAS,
+    MEDICO: TELAS,
+    ENFERMEIRA: TELAS,
 };
 const NOMES_PERFIS = {
-    ADM: "Administrador",
     TI: "TI",
     MEDICO: "Médico",
     ENFERMEIRA: "Enfermeira",
 };
-// Perfil usado para as permissões (o ADM pode trocar no "Ver como")
+// Perfil usado para as permissões do usuário logado
 let perfilAtual = "";
+let usuarioLogado = null;
 function telasPermitidas() {
     return PERMISSOES[perfilAtual] || [];
 }
@@ -484,9 +481,8 @@ filtroStatus.addEventListener("change", mostrarHistorico);
 // ---------- Contas de usuário ----------
 // ATENÇÃO: o backend não tem tabela de usuários, então as contas ficam
 // no localStorage do navegador. Serve para a demonstração, não é seguro.
-// Conta de administrador criada automaticamente (para o desenvolvedor entrar)
-const ADM_PADRAO_EMAIL = "admin@mediroom.local";
-const ADM_PADRAO_SENHA = "admin123";
+const TI_PADRAO_EMAIL = "ti@mediroom.local";
+const TI_PADRAO_SENHA = "ti12345";
 // Transforma a senha em um código (SHA-256) para não guardar a senha pura
 async function gerarHash(texto) {
     const bytes = new TextEncoder().encode(texto);
@@ -512,18 +508,36 @@ function buscarConta(email) {
         return conta.email === email.toLowerCase();
     });
 }
-async function criarAdmPadrao() {
-    if (buscarConta(ADM_PADRAO_EMAIL)) {
-        return;
-    }
+async function criarTiPadrao() {
     const contas = lerContas();
-    contas.push({
-        nome: "Administrador",
-        email: ADM_PADRAO_EMAIL,
-        perfil: "ADM",
-        senhaHash: await gerarHash(ADM_PADRAO_SENHA),
+    let alterouContas = false;
+    for (const conta of contas) {
+        if (conta.perfil === "ADM") {
+            conta.perfil = "TI";
+            alterouContas = true;
+        }
+    }
+    const contaTiPadrao = contas.find(function (conta) {
+        return conta.email === TI_PADRAO_EMAIL;
     });
-    salvarContas(contas);
+    if (contaTiPadrao) {
+        if (contaTiPadrao.perfil !== "TI") {
+            contaTiPadrao.perfil = "TI";
+            alterouContas = true;
+        }
+    }
+    else {
+        contas.push({
+            nome: "TI",
+            email: TI_PADRAO_EMAIL,
+            perfil: "TI",
+            senhaHash: await gerarHash(TI_PADRAO_SENHA),
+        });
+        alterouContas = true;
+    }
+    if (alterouContas) {
+        salvarContas(contas);
+    }
 }
 // ---------- Avisos e erros dos formulários ----------
 function mostrarAviso(caixa, texto, tipo) {
@@ -552,19 +566,30 @@ function emailValido(email) {
 // ---------- Troca entre login, cadastro e sistema ----------
 function mostrarLogin() {
     perfilAtual = "";
+    usuarioLogado = null;
+    botaoCriarPerfil.classList.add("escondido");
     app.classList.add("escondido");
     telaCadastro.classList.add("escondido");
     telaLogin.classList.remove("escondido");
 }
 function mostrarCadastro() {
+    if (usuarioLogado?.perfil !== "TI") {
+        mostrarMensagem("Somente o perfil TI pode cadastrar novos perfis.", "erro");
+        return;
+    }
+    app.classList.add("escondido");
     telaLogin.classList.add("escondido");
     telaCadastro.classList.remove("escondido");
     limparErros(formCadastroUsuario, cadastroAviso);
     cadNome.focus();
 }
-irParaCadastro.addEventListener("click", mostrarCadastro);
-irParaLogin.addEventListener("click", function () {
-    limparErros(formLogin, loginAviso);
+botaoCriarPerfil.addEventListener("click", mostrarCadastro);
+botaoVoltarCadastro.addEventListener("click", function () {
+    if (usuarioLogado?.perfil === "TI") {
+        telaCadastro.classList.add("escondido");
+        app.classList.remove("escondido");
+        return;
+    }
     mostrarLogin();
 });
 function lerUsuarioSalvo() {
@@ -584,22 +609,20 @@ function iniciais(nome) {
     return resultado.toUpperCase();
 }
 function entrarNoSistema(usuario) {
+    usuarioLogado = usuario;
     telaLogin.classList.add("escondido");
     telaCadastro.classList.add("escondido");
     app.classList.remove("escondido");
+    if (usuario.perfil === "TI") {
+        botaoCriarPerfil.classList.remove("escondido");
+    }
+    else {
+        botaoCriarPerfil.classList.add("escondido");
+    }
     usuarioNomeTopo.textContent = usuario.nome;
     usuarioPerfil.textContent = NOMES_PERFIS[usuario.perfil];
     usuarioIniciais.textContent = iniciais(usuario.nome);
-    if (usuario.perfil === "ADM") {
-        // o ADM pode ver o sistema como qualquer perfil
-        caixaVerComo.classList.remove("escondido");
-        perfilAtual = localStorage.getItem("mediroom_ver_como") || "ADM";
-        verComo.value = perfilAtual;
-    }
-    else {
-        caixaVerComo.classList.add("escondido");
-        perfilAtual = usuario.perfil;
-    }
+    perfilAtual = usuario.perfil;
     aplicarPermissoesNoMenu();
     trocarTela(location.hash.replace("#", ""));
     atualizarTela();
@@ -629,7 +652,6 @@ formLogin.addEventListener("submit", async function (evento) {
     }
     const usuario = { nome: conta.nome, email: conta.email, perfil: conta.perfil };
     localStorage.setItem("mediroom_usuario", JSON.stringify(usuario));
-    localStorage.removeItem("mediroom_ver_como");
     formLogin.reset();
     entrarNoSistema(usuario);
 });
@@ -637,6 +659,10 @@ formLogin.addEventListener("submit", async function (evento) {
 formCadastroUsuario.addEventListener("submit", async function (evento) {
     evento.preventDefault();
     limparErros(formCadastroUsuario, cadastroAviso);
+    if (usuarioLogado?.perfil !== "TI") {
+        mostrarAviso(cadastroAviso, "Somente o perfil TI pode cadastrar novos perfis.", "erro");
+        return;
+    }
     const nome = cadNome.value.trim();
     const email = cadEmail.value.trim().toLowerCase();
     const perfil = cadPerfil.value;
@@ -654,8 +680,8 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
         erroNoCampo(cadastroAviso, cadEmail, "Já existe uma conta com este e-mail.");
         return;
     }
-    if (perfil === "") {
-        erroNoCampo(cadastroAviso, cadPerfil, "Selecione seu perfil.");
+    if (!Object.prototype.hasOwnProperty.call(NOMES_PERFIS, perfil)) {
+        erroNoCampo(cadastroAviso, cadPerfil, "Selecione um perfil válido.");
         return;
     }
     if (senha.length < 6) {
@@ -674,33 +700,27 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
         senhaHash: await gerarHash(senha),
     });
     salvarContas(contas);
-    // volta para o login com o e-mail já preenchido
     formCadastroUsuario.reset();
-    mostrarLogin();
-    loginEmail.value = email;
-    mostrarAviso(loginAviso, "Conta criada com sucesso! Agora é só entrar.", "sucesso");
-    loginSenha.focus();
+    telaCadastro.classList.add("escondido");
+    app.classList.remove("escondido");
+    mostrarMensagem("Perfil " + NOMES_PERFIS[perfil] + " criado com sucesso.", "sucesso");
 });
 // ---------- Barra do usuário ----------
-// ADM trocando de perfil
-verComo.addEventListener("change", function () {
-    perfilAtual = verComo.value;
-    localStorage.setItem("mediroom_ver_como", perfilAtual);
-    aplicarPermissoesNoMenu();
-    trocarTela(location.hash.replace("#", ""));
-});
 botaoSair.addEventListener("click", function () {
     localStorage.removeItem("mediroom_usuario");
-    localStorage.removeItem("mediroom_ver_como");
     location.hash = "";
     limparErros(formLogin, loginAviso);
     mostrarLogin();
 });
 // ---------- Início ----------
 async function iniciar() {
-    await criarAdmPadrao();
+    await criarTiPadrao();
     const usuarioSalvo = lerUsuarioSalvo();
     if (usuarioSalvo !== null && usuarioSalvo.nome) {
+        if (usuarioSalvo.perfil === "ADM") {
+            usuarioSalvo.perfil = "TI";
+            localStorage.setItem("mediroom_usuario", JSON.stringify(usuarioSalvo));
+        }
         entrarNoSistema(usuarioSalvo);
     }
     else {
