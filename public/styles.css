@@ -237,6 +237,75 @@ h1, h2, h3 {
   color: var(--vermelho);
 }
 
+/* quadradinho vermelho com o ícone, antes do nome MediRoom */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-marca {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--raio);
+  background-color: var(--vermelho);
+  color: var(--superficie);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* título de cartão com ícone */
+.titulo-cartao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.titulo-icone {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--raio);
+  background-color: var(--marfim);
+  color: var(--taupe);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.titulo-icone .icone {
+  width: 18px;
+  height: 18px;
+}
+
+/* célula de tabela com ícone do tipo + nome */
+.celula-recurso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.celula-recurso-nome {
+  font-weight: 600;
+}
+
+.mini-icone {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--raio);
+  background-color: var(--marfim);
+  color: var(--taupe);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-icone .icone {
+  width: 17px;
+  height: 17px;
+}
+
 /* no login o fundo é branco, então o "Room" volta a ser vermelho */
 .login-caixa .logo strong {
   color: var(--vermelho);

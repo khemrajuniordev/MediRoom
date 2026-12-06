@@ -207,33 +207,32 @@ function reservaDoRecurso(recursoId) {
         return reserva.recursoId === recursoId;
     });
 }
-// Linha de reserva usada nas 3 tabelas (recentes, em aberto e histórico)
+// Linha de reserva usada nas tabelas de Reservas em aberto e Histórico
 function criarLinhaReserva(reserva, mostrarDevolucao) {
     const tr = document.createElement("tr");
-    // Ativo + patrimônio embaixo
-    const tdAtivo = document.createElement("td");
-    tdAtivo.appendChild(criarElemento("span", "", reserva.recursoNome));
-    tdAtivo.appendChild(criarElemento("span", "texto-pequeno", reserva.patrimonio));
-    tr.appendChild(tdAtivo);
+    const ativa = reserva.status === "ATIVA";
+    tr.appendChild(criarCelulaRecurso(reserva.recursoNome, reserva.tipo, reserva.patrimonio));
     tr.appendChild(criarCelula(reserva.responsavel));
     tr.appendChild(criarCelula(reserva.procedimento));
-    tr.appendChild(criarCelula(formatarData(reserva.dataRetirada)));
+    // retirada: data e, se ainda está fora, há quanto tempo
+    tr.appendChild(criarCelulaDupla(formatarData(reserva.dataRetirada), ativa ? "há " + tempoDesde(reserva.dataRetirada) : ""));
     if (mostrarDevolucao) {
-        const tdDevolucao = document.createElement("td");
-        if (reserva.status === "ATIVA") {
-            tdDevolucao.appendChild(criarElemento("span", "etiqueta etiqueta-aberto", "Em aberto"));
+        if (ativa || !reserva.dataDevolucao) {
+            const tdDevolucao = document.createElement("td");
+            tdDevolucao.appendChild(criarEtiqueta("aberto"));
+            tr.appendChild(tdDevolucao);
         }
         else {
-            tdDevolucao.textContent = formatarData(reserva.dataDevolucao);
+            // devolução: data e quanto tempo o recurso ficou fora
+            tr.appendChild(criarCelulaDupla(formatarData(reserva.dataDevolucao), "durou " + duracaoEntre(reserva.dataRetirada, reserva.dataDevolucao)));
         }
-        tr.appendChild(tdDevolucao);
     }
     const tdAcao = document.createElement("td");
-    if (reserva.status === "ATIVA") {
-        tdAcao.appendChild(criarBotaoCheckin(reserva.id, "Fazer check-in"));
+    if (ativa) {
+        tdAcao.appendChild(criarBotaoCheckin(reserva.id, "Devolver"));
     }
     else {
-        tdAcao.appendChild(criarElemento("span", "etiqueta etiqueta-concluida", "Concluída"));
+        tdAcao.appendChild(criarEtiqueta("concluida"));
     }
     tr.appendChild(tdAcao);
     return tr;
@@ -248,11 +247,18 @@ function criarIcone(nome) {
     svg.appendChild(uso);
     return svg;
 }
-// Tempo desde uma data: "agora", "15 min", "1 h 20 min", "2 d 3 h"
+// Tempo desde uma data: "menos de 1 min", "15 min", "1 h 20 min", "2 d 3 h"
 function tempoDesde(data) {
-    const minutos = Math.max(0, Math.floor((Date.now() - new Date(data).getTime()) / 60000));
+    return formatarDuracao(Date.now() - new Date(data).getTime());
+}
+// Tempo entre duas datas (quanto durou um empréstimo)
+function duracaoEntre(inicio, fim) {
+    return formatarDuracao(new Date(fim).getTime() - new Date(inicio).getTime());
+}
+function formatarDuracao(milissegundos) {
+    const minutos = Math.max(0, Math.floor(milissegundos / 60000));
     if (minutos < 1) {
-        return "agora";
+        return "menos de 1 min";
     }
     if (minutos < 60) {
         return minutos + " min";
@@ -280,6 +286,43 @@ function dataCurta(data) {
         return "ontem, " + hora;
     }
     return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hora;
+}
+// Célula com ícone do tipo + nome (e um texto menor embaixo, se tiver)
+function criarCelulaRecurso(nome, tipo, textoMenor) {
+    const td = document.createElement("td");
+    const caixa = document.createElement("div");
+    caixa.className = "celula-recurso";
+    const icone = document.createElement("span");
+    icone.className = "mini-icone";
+    icone.appendChild(criarIcone(tipo === "SALA" ? "sala" : "equipamento"));
+    caixa.appendChild(icone);
+    const textos = document.createElement("div");
+    textos.appendChild(criarElemento("span", "celula-recurso-nome", nome));
+    if (textoMenor) {
+        textos.appendChild(criarElemento("span", "texto-pequeno", textoMenor));
+    }
+    caixa.appendChild(textos);
+    td.appendChild(caixa);
+    return td;
+}
+// Célula com um texto e outro menor embaixo (ex.: data + "há 20 min")
+function criarCelulaDupla(texto, textoMenor) {
+    const td = document.createElement("td");
+    td.appendChild(criarElemento("span", "", texto));
+    if (textoMenor) {
+        td.appendChild(criarElemento("span", "texto-pequeno", textoMenor));
+    }
+    return td;
+}
+// Etiqueta de status com a bolinha colorida, igual em todas as telas
+function criarEtiqueta(tipo) {
+    const textos = {
+        "disponivel": "Disponível",
+        "em-uso": "Em uso",
+        "aberto": "Em aberto",
+        "concluida": "Concluída",
+    };
+    return criarElemento("span", "etiqueta etiqueta-ponto etiqueta-" + tipo, textos[tipo]);
 }
 // ---------- PAINEL ----------
 function mostrarIndicadores() {
@@ -359,7 +402,7 @@ function mostrarCartoesRecursos() {
         icone.className = "item-recurso-icone";
         icone.appendChild(criarIcone(recurso.tipo === "SALA" ? "sala" : "equipamento"));
         topo.appendChild(icone);
-        topo.appendChild(criarElemento("span", emUso ? "etiqueta etiqueta-em-uso etiqueta-ponto" : "etiqueta etiqueta-disponivel etiqueta-ponto", emUso ? "Em uso" : "Disponível"));
+        topo.appendChild(criarEtiqueta(emUso ? "em-uso" : "disponivel"));
         item.appendChild(topo);
         item.appendChild(criarElemento("p", "item-recurso-nome", recurso.nome));
         // em uso: quem está com ele e há quanto tempo; livre: patrimônio e tipo
@@ -442,24 +485,25 @@ function mostrarTabelaRecursos() {
         return bateTexto && bateTipo;
     });
     if (filtrados.length === 0) {
-        linhaVazia(tabelaRecursos, 5, "Nenhum recurso encontrado.");
+        linhaVazia(tabelaRecursos, 4, "Nenhum recurso encontrado.");
         return;
     }
     for (const recurso of filtrados) {
         const tr = document.createElement("tr");
-        tr.appendChild(criarCelula(recurso.nome));
+        // o tipo fica embaixo do nome (o ícone também mostra se é sala ou equipamento)
+        tr.appendChild(criarCelulaRecurso(recurso.nome, recurso.tipo, nomeDoTipo(recurso.tipo)));
         tr.appendChild(criarCelula(recurso.patrimonio));
-        tr.appendChild(criarCelula(nomeDoTipo(recurso.tipo)));
         const tdStatus = document.createElement("td");
-        if (recurso.disponivel) {
-            tdStatus.appendChild(criarElemento("span", "etiqueta etiqueta-disponivel", "Disponível"));
+        tdStatus.appendChild(criarEtiqueta(recurso.disponivel ? "disponivel" : "em-uso"));
+        tr.appendChild(tdStatus);
+        // responsável atual e há quanto tempo está com o recurso
+        const reserva = reservaDoRecurso(recurso.id);
+        if (reserva) {
+            tr.appendChild(criarCelulaDupla(reserva.responsavel, "há " + tempoDesde(reserva.dataRetirada)));
         }
         else {
-            tdStatus.appendChild(criarElemento("span", "etiqueta etiqueta-em-uso", "Em uso"));
+            tr.appendChild(criarCelula("-"));
         }
-        tr.appendChild(tdStatus);
-        const reserva = reservaDoRecurso(recurso.id);
-        tr.appendChild(criarCelula(reserva ? reserva.responsavel : "-"));
         tabelaRecursos.appendChild(tr);
     }
 }
@@ -548,6 +592,8 @@ setInterval(function () {
     if (listaDeRecursos.length > 0) {
         mostrarIndicadores();
         mostrarCartoesRecursos();
+        mostrarTabelaRecursos();
+        mostrarAbertas();
     }
 }, 60000);
 // ---------- Ações ----------
