@@ -161,11 +161,10 @@ Os testes cobrem as classes de domínio, o check-out (incluindo o cenário de co
 
 ## Equipe e divisão de responsabilidades
 
-- **Raj** — Scrum Master / PMO e Frontend (HTML5 semântico e CSS)
-- **Alexandre** — Banco de dados e seed (PostgreSQL)
-- **Matheus** — Modelagem orientada a objetos (TypeScript)
-- **Davi Dantas** — Backend: recursos e check-out
-- **Jaciele** — Backend: check-in e histórico
-- **Junior Buu** — Frontend: HTML5 semântico e CSS
-- **Junior** — Frontend: integração assíncrona (TS + DOM)
-- **Lucas** — Frontend: integração assíncrona (TS + DOM), QA, cenários de banca e documentação
+- **Khemraj Singh Ramesar Junior** — Scrum Master / PMO e Frontend (HTML5 semântico e CSS)
+- **Alexandre Loiola dos Santos** — Banco de dados e seed (PostgreSQL)
+- **Matheus Selis Salustiano** — Modelagem orientada a objetos (TypeScript)
+- **Davi Dantas de Lima** — Backend: recursos e check-out
+- **Jaciele Freitas Guillen** — Backend: check-in e histórico
+- **José Bulhões Gomes Júnior** — Frontend: HTML5 semântico e CSS
+- **Lucas Rossi Mendonça** — Frontend: integração assíncrona (TS + DOM), QA, cenários de banca e documentação
