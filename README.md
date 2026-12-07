@@ -19,7 +19,7 @@ Aplicação web para gerenciar a disponibilidade de salas cirúrgicas e controla
 
 O MediRoom resolve o gargalo de localização e disponibilidade de ativos críticos em ambientes hospitalares, garantindo rastreabilidade e bloqueio automático contra retiradas simultâneas.
 
-- **RF01 — Cadastro de ativos:** cadastra salas cirúrgicas e equipamentos médicos com código de `patrimonio` único (`UNIQUE`) e status inicial `disponivel = true`.
+- **RF01 — Cadastro de ativos:** cadastra salas cirúrgicas e equipamentos médicos com código de `patrimonio` único (`UNIQUE`) e status inicial `disponivel = true`. Também permite editar nome, patrimônio e tipo, e excluir um ativo que esteja livre e nunca tenha sido movimentado. Um ativo em uso ou com histórico não é excluído, para manter a rastreabilidade.
 - **RF02 — Retirada (check-out):** registra o empréstimo exigindo `responsavel` (equipe/profissional) e `procedimento`, alterando o ativo para `disponivel = false` e bloqueando novas retiradas enquanto estiver em uso.
 - **RF03 — Devolução (check-in):** registra o retorno do equipamento ou a liberação da sala, preenchendo `data_devolucao` e restaurando `disponivel = true`.
 - **RF04 — Histórico de reservas:** lista movimentações ativas (`data_devolucao IS NULL`) e concluídas, com responsável, procedimento, recurso e datas.
@@ -27,7 +27,7 @@ O MediRoom resolve o gargalo de localização e disponibilidade de ativos críti
 
 ## Arquitetura e tecnologias
 
-- **Backend:** Node.js, Express e TypeScript, com Programação Orientada a Objetos. As regras de negócio ficam nas classes `RecursoHospitalar` (métodos `reservar()` e `liberar()`) e `MovimentacaoReserva`.
+- **Backend:** Node.js, Express e TypeScript, com Programação Orientada a Objetos. As regras de negócio ficam nas classes `RecursoHospitalar` (métodos `reservar()`, `liberar()`, `atualizarCadastro()` e `garantirQuePodeSerExcluido()`) e `MovimentacaoReserva`.
 - **Banco de dados:** PostgreSQL (biblioteca `pg`). Check-out e check-in rodam em transação com `SELECT ... FOR UPDATE`, e um índice único impede duas reservas ativas para o mesmo recurso.
 - **Autenticação:** senhas guardadas com hash `scrypt`; sessões com token aleatório, guardado no banco apenas como hash SHA-256 e com validade de 12 horas.
 - **Frontend:** HTML5 semântico (acessível com `<label for="...">`), CSS3 responsivo e TypeScript puro (DOM e `fetch`, sem recarregar a página).
@@ -132,6 +132,8 @@ Todas as rotas, exceto o login, exigem o cabeçalho `Authorization: Bearer <toke
 | POST | `/api/usuarios` | Cadastra um perfil (`nome`, `email`, `perfil`, `senha`). Somente TI. | Acesso |
 | GET | `/api/recursos` | Lista todos os ativos e seu status (`disponivel`). | Geral |
 | POST | `/api/recursos` | Cadastra sala ou equipamento com `patrimonio` único. | RF01 |
+| PUT | `/api/recursos/:id` | Edita `nome`, `patrimonio` e `tipo`. O status de uso não muda. Responde 409 se o patrimônio já existir. | RF01 |
+| DELETE | `/api/recursos/:id` | Exclui o recurso. Responde 409 se ele estiver em uso ou tiver histórico de movimentações. | RF01 |
 | POST | `/api/reservas/checkout` | Registra a retirada (`recurso_id`, `responsavel`, `procedimento`). Responde 409 se o recurso estiver em uso. | RF02 |
 | PATCH | `/api/reservas/:id/checkin` | Registra a devolução, preenche `data_devolucao` e libera o recurso. | RF03 |
 | GET | `/api/reservas?status=todas\|ativa\|concluida` | Histórico de movimentações, com filtro opcional. | RF04 |
@@ -142,7 +144,7 @@ Todas as rotas, exceto o login, exigem o cabeçalho `Authorization: Bearer <toke
 npm --prefix server test
 ```
 
-Os testes cobrem as classes de domínio, o check-out (incluindo o cenário de conflito), o check-in, o histórico e a autenticação. Eles usam um banco simulado e não alteram os dados reais.
+Os testes cobrem as classes de domínio, a edição e a exclusão de recursos, o check-out (incluindo o cenário de conflito), o check-in, o histórico e a autenticação. Eles usam um banco simulado e não alteram os dados reais.
 
 ## Cenários de validação (banca)
 

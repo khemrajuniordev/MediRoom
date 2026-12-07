@@ -103,6 +103,139 @@ export async function cadastrarRecurso(req: Request, res: Response) {
     }
 }
 
+// Lê o :id da URL; devolve null se não for um inteiro positivo.
+function lerId(valor: unknown): number | null {
+    const id = Number(valor);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+// Confere o código de erro do PostgreSQL (23505 = único repetido, 23503 = chave estrangeira).
+function temCodigo(erro: unknown, codigo: string): boolean {
+    return typeof erro === "object" && erro !== null && "code" in erro && erro.code === codigo;
+}
+
+// PUT /api/recursos/:id
+// Body: { "nome": "...", "patrimonio": "...", "tipo": "SALA" | "EQUIPAMENTO" }
+export async function editarRecurso(req: Request, res: Response) {
+    const id = lerId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ erro: "id do recurso invalido" });
+    }
+
+    const { nome, patrimonio, tipo } = req.body ?? {};
+    if (
+        typeof nome !== "string" || !nome.trim() ||
+        typeof patrimonio !== "string" || !patrimonio.trim() ||
+        (tipo !== "SALA" && tipo !== "EQUIPAMENTO")
+    ) {
+        return res.status(400).json({
+            erro: "nome, patrimonio e tipo (SALA ou EQUIPAMENTO) sao obrigatorios",
+        });
+    }
+
+    try {
+        const busca = await pool.query<RecursoRow>(
+            "SELECT * FROM recursos_hospitalares WHERE id = $1",
+            [id]
+        );
+        if (busca.rows.length === 0) {
+            return res.status(404).json({ erro: "Recurso nao encontrado" });
+        }
+
+        // A entidade valida e aplica a mudança; o status de uso fica como está.
+        const recurso = criarRecurso(busca.rows[0]);
+        recurso.atualizarCadastro(nome, patrimonio, tipo);
+
+        const resultado = await pool.query<RecursoRow>(
+            `UPDATE recursos_hospitalares SET nome = $1, patrimonio = $2, tipo = $3
+             WHERE id = $4 RETURNING *`,
+            [recurso.nome, recurso.patrimonio, recurso.tipo, id]
+        );
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({ erro: "Recurso nao encontrado" });
+        }
+
+        return res.json(representarRecurso(criarRecurso(resultado.rows[0])));
+    } catch (erro) {
+        if (temCodigo(erro, "23505")) {
+            return res.status(409).json({ erro: "Ja existe um recurso com esse patrimonio" });
+        }
+        console.error(erro);
+        return res.status(500).json({ erro: "Erro ao editar recurso" });
+    }
+}
+
+const MENSAGEM_COM_HISTORICO =
+    "Este recurso tem movimentações no histórico e não pode ser excluído, para manter a rastreabilidade.";
+
+// DELETE /api/recursos/:id
+// Só exclui recurso livre e sem histórico: as movimentações antigas continuam rastreáveis.
+export async function excluirRecurso(req: Request, res: Response) {
+    const id = lerId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ erro: "id do recurso invalido" });
+    }
+
+    let client: PoolClient;
+    try {
+        client = await pool.connect();
+    } catch (erro) {
+        console.error(erro);
+        return res.status(500).json({ erro: "Nao foi possivel conectar ao banco de dados" });
+    }
+
+    try {
+        await client.query("BEGIN");
+
+        // FOR UPDATE: nenhuma retirada desse recurso começa enquanto a exclusão é decidida.
+        const busca = await client.query<RecursoRow>(
+            "SELECT * FROM recursos_hospitalares WHERE id = $1 FOR UPDATE",
+            [id]
+        );
+        if (busca.rows.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ erro: "Recurso nao encontrado" });
+        }
+
+        // Regra de domínio: recurso em uso não pode ser excluído.
+        const recurso = criarRecurso(busca.rows[0]);
+        try {
+            recurso.garantirQuePodeSerExcluido();
+        } catch (erroDominio) {
+            await client.query("ROLLBACK");
+            const mensagem = erroDominio instanceof Error ? erroDominio.message : "Recurso em uso";
+            return res.status(409).json({ erro: mensagem });
+        }
+
+        const historico = await client.query<{ total: string }>(
+            "SELECT count(*)::text AS total FROM reservas WHERE recurso_id = $1",
+            [id]
+        );
+        if (Number(historico.rows[0].total) > 0) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ erro: MENSAGEM_COM_HISTORICO });
+        }
+
+        await client.query("DELETE FROM recursos_hospitalares WHERE id = $1", [id]);
+        await client.query("COMMIT");
+        return res.status(204).end();
+    } catch (erro) {
+        try {
+            await client.query("ROLLBACK");
+        } catch (erroRollback) {
+            console.error(erroRollback);
+        }
+        // Rede de segurança: a chave estrangeira de reservas também impede a exclusão.
+        if (temCodigo(erro, "23503")) {
+            return res.status(409).json({ erro: MENSAGEM_COM_HISTORICO });
+        }
+        console.error(erro);
+        return res.status(500).json({ erro: "Erro ao excluir recurso" });
+    } finally {
+        client.release();
+    }
+}
+
 // POST /api/reservas/checkout
 // Body: { "recurso_id": 1, "responsavel": "Maria", "procedimento": "Cirurgia X" }
 export async function checkout(req: Request, res: Response) {

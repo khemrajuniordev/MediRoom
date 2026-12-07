@@ -33,6 +33,12 @@ const selectTipo = document.getElementById("cadastro-tipo") as HTMLSelectElement
 const buscaRecurso = document.getElementById("busca-recurso") as HTMLInputElement;
 const filtroTipo = document.getElementById("filtro-tipo") as HTMLSelectElement;
 const tabelaRecursos = document.getElementById("tabela-recursos") as HTMLTableSectionElement;
+const tituloCadastroTexto = document.getElementById("titulo-cadastro-texto") as HTMLElement;
+const botaoCadastro = document.getElementById("botao-cadastro") as HTMLButtonElement;
+const botaoCancelarEdicao = document.getElementById("botao-cancelar-edicao") as HTMLButtonElement;
+
+// Quando não é null, o formulário de cadastro está editando este recurso
+let recursoEmEdicao: number | null = null;
 
 // Reservas
 const formCheckout = document.getElementById("form-checkout") as HTMLFormElement;
@@ -575,7 +581,7 @@ function mostrarTabelaRecursos(): void {
   });
 
   if (filtrados.length === 0) {
-    linhaVazia(tabelaRecursos, 4, "Nenhum recurso encontrado.");
+    linhaVazia(tabelaRecursos, 5, "Nenhum recurso encontrado.");
     return;
   }
 
@@ -597,7 +603,119 @@ function mostrarTabelaRecursos(): void {
       tr.appendChild(criarCelula("-"));
     }
 
+    tr.appendChild(criarCelulaAcoes(recurso));
+    if (recurso.id === recursoEmEdicao) {
+      tr.classList.add("linha-em-edicao");
+    }
+
     tabelaRecursos.appendChild(tr);
+  }
+}
+
+// Botões Editar e Excluir de cada linha da tabela de recursos
+function criarCelulaAcoes(recurso: Recurso): HTMLTableCellElement {
+  const td = document.createElement("td");
+  const acoes = criarElemento("div", "acoes-tabela", "");
+
+  // botões só com ícone: o nome da ação vai no title (mouse) e no aria-label (leitor de tela)
+  const botaoEditar = criarBotaoIcone("editar", "botao-icone", "Editar " + recurso.nome);
+  botaoEditar.addEventListener("click", function () {
+    iniciarEdicao(recurso);
+  });
+
+  const botaoExcluir = criarBotaoIcone("excluir", "botao-icone botao-icone-perigo", "Excluir " + recurso.nome);
+  botaoExcluir.addEventListener("click", function () {
+    confirmarExclusao(recurso, botaoExcluir);
+  });
+
+  acoes.appendChild(botaoEditar);
+  acoes.appendChild(botaoExcluir);
+  td.appendChild(acoes);
+  return td;
+}
+
+function criarBotaoIcone(icone: string, classe: string, rotulo: string): HTMLButtonElement {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "botao " + classe;
+  botao.title = rotulo;
+  botao.setAttribute("aria-label", rotulo);
+  botao.appendChild(criarIcone(icone));
+  return botao;
+}
+
+// ---------- Editar e excluir recursos ----------
+
+// Reaproveita o formulário de cadastro: preenche os campos e troca título e botão
+function iniciarEdicao(recurso: Recurso): void {
+  recursoEmEdicao = recurso.id;
+  inputNome.value = recurso.nome;
+  inputPatrimonio.value = recurso.patrimonio;
+  selectTipo.value = recurso.tipo;
+
+  tituloCadastroTexto.textContent = "Editar ativo hospitalar";
+  botaoCadastro.textContent = "Salvar alterações";
+  botaoCancelarEdicao.classList.remove("escondido");
+  formCadastro.classList.add("editando");
+  mostrarTabelaRecursos();
+
+  formCadastro.scrollIntoView({ behavior: "smooth", block: "start" });
+  inputNome.focus({ preventScroll: true });
+}
+
+// Volta o formulário para o modo de cadastro
+function sairDaEdicao(): void {
+  recursoEmEdicao = null;
+  formCadastro.reset();
+  tituloCadastroTexto.textContent = "Cadastrar ativo hospitalar";
+  botaoCadastro.textContent = "Cadastrar";
+  botaoCancelarEdicao.classList.add("escondido");
+  formCadastro.classList.remove("editando");
+  mostrarTabelaRecursos();
+}
+
+botaoCancelarEdicao.addEventListener("click", sairDaEdicao);
+
+// Antes de pedir confirmação, avisa quando a exclusão não é permitida.
+// O servidor confere as mesmas regras de novo.
+async function confirmarExclusao(recurso: Recurso, botao: HTMLButtonElement): Promise<void> {
+  if (!recurso.disponivel) {
+    mostrarMensagem(
+      "\"" + recurso.nome + "\" está em uso e não pode ser excluído. Registre a devolução primeiro.",
+      "erro"
+    );
+    return;
+  }
+
+  const temHistorico = listaDeReservas.some(function (reserva) {
+    return reserva.recursoId === recurso.id;
+  });
+  if (temHistorico) {
+    mostrarMensagem(
+      "\"" + recurso.nome + "\" já tem movimentações no histórico e não pode ser excluído, para manter a rastreabilidade.",
+      "erro"
+    );
+    return;
+  }
+
+  const confirmou = window.confirm(
+    "Excluir \"" + recurso.nome + "\" (" + recurso.patrimonio + ")?\nEsta ação não pode ser desfeita."
+  );
+  if (!confirmou) {
+    return;
+  }
+
+  botao.disabled = true;
+  try {
+    await excluirRecurso(recurso.id);
+    if (recursoEmEdicao === recurso.id) {
+      sairDaEdicao();
+    }
+    mostrarMensagem("Recurso \"" + recurso.nome + "\" excluído.", "sucesso");
+    await atualizarTela();
+  } catch (erro) {
+    mostrarMensagem("Não foi possível excluir: " + textoDoErro(erro), "erro");
+    botao.disabled = false;
   }
 }
 
@@ -714,9 +832,26 @@ setInterval(function () {
 
 // ---------- Ações ----------
 
-// RF01 - cadastro
+// RF01 - cadastro (e edição, quando um recurso foi escolhido para editar)
 formCadastro.addEventListener("submit", async function (evento) {
   evento.preventDefault();
+
+  if (recursoEmEdicao !== null) {
+    try {
+      const editado = await editarRecurso(
+        recursoEmEdicao,
+        inputNome.value.trim(),
+        inputPatrimonio.value.trim(),
+        selectTipo.value
+      );
+      sairDaEdicao();
+      mostrarMensagem("Recurso \"" + editado.nome + "\" atualizado com sucesso!", "sucesso");
+      await atualizarTela();
+    } catch (erro) {
+      mostrarMensagem("Não foi possível salvar: " + textoDoErro(erro), "erro");
+    }
+    return;
+  }
 
   try {
     const novo = await cadastrarRecurso(
@@ -978,6 +1113,9 @@ botaoSair.addEventListener("click", async function () {
     erroLogout = textoDoErro(erro);
   }
   location.hash = "";
+  if (recursoEmEdicao !== null) {
+    sairDaEdicao();
+  }
   limparErros(formLogin, loginAviso);
   mostrarLogin();
   if (erroLogout) {

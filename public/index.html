@@ -20,6 +20,8 @@
     <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
     <symbol id="i-retirada" viewBox="0 0 24 24"><path d="M17 7 7 17M8 7h9v9"/></symbol>
     <symbol id="i-devolucao" viewBox="0 0 24 24"><path d="M17 7 7 17M16 17H7V8"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-excluir" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></symbol>
   </svg>
 
   <!-- =====================================================
@@ -225,7 +227,7 @@
 
             <!-- Cadastro -->
             <form id="form-cadastro" class="cartao formulario" aria-labelledby="titulo-cadastro">
-              <h3 id="titulo-cadastro" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Cadastrar ativo hospitalar</h3>
+              <h3 id="titulo-cadastro" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span id="titulo-cadastro-texto">Cadastrar ativo hospitalar</span></h3>
 
               <div class="campo">
                 <label for="cadastro-nome">Nome do recurso</label>
@@ -247,7 +249,10 @@
                 </select>
               </div>
 
-              <button type="submit" class="botao botao-primario">Cadastrar</button>
+              <div class="botoes-formulario">
+                <button id="botao-cadastro" type="submit" class="botao botao-primario">Cadastrar</button>
+                <button id="botao-cancelar-edicao" type="button" class="botao botao-secundario-grande escondido">Cancelar</button>
+              </div>
             </form>
 
             <!-- Lista de recursos -->
@@ -278,6 +283,7 @@
                       <th scope="col">Patrimônio</th>
                       <th scope="col">Status</th>
                       <th scope="col">Responsável atual</th>
+                      <th scope="col">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="tabela-recursos">
