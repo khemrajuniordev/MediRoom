@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { QueryResultRow } from "pg";
 import { gerarHashSenha } from "../auth/senha";
-import { pool } from "../conexao";
+import { ehBancoLocal, pool } from "../conexao";
 
 interface UsuarioIdRow extends QueryResultRow {
   id: string;
@@ -52,6 +52,11 @@ export async function criarBancoSeNecessario(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("Configure DATABASE_URL no server/.env.");
+  }
+
+  // Banco gerenciado (Supabase): o banco já existe e não se cria outro por SQL.
+  if (!ehBancoLocal(connectionString)) {
+    return;
   }
 
   const databaseUrl = new URL(connectionString);
