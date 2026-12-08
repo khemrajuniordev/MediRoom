@@ -153,31 +153,29 @@ npx supabase db query --remote=<ref> --file db/schema.sql --yes
 npx supabase db query --remote=<ref> --file db/seed.sql --yes
 ```
 
-O usuário de TI inicial é criado pela própria API na Vercel (passo 3). Para criar um usuário direto pelo SQL Editor do Supabase, gere o comando com a senha já em hash (a senha é digitada sem aparecer e não fica salva):
+O primeiro usuário de TI é criado pela tela de login: enquanto o banco não tem nenhum usuário, ela mostra **Criar o primeiro usuário de TI**. Depois disso o botão some, e novos perfis são cadastrados pela TI em **Cadastrar perfil**.
 
-```powershell
-npm --prefix server run usuario:sql -- ti@mediroom.local
-```
+Para criar um usuário direto pelo SQL Editor do Supabase, gere o comando com a senha já em hash (ela é digitada sem aparecer e não fica salva): `npm --prefix server run usuario:sql -- <email> ["Nome"] [TI|ENFERMEIRA|MEDICO]`.
 
-Opcionalmente informe também o nome e o perfil (`TI`, `ENFERMEIRA` ou `MEDICO`): `-- email "Nome" MEDICO`. Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
+Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
 
 ### 3. Publicar na Vercel
 
 1. Na Vercel, **Add New › Project** e importe este repositório do GitHub.
 2. Em **Framework Preset** escolha **Other** e deixe **Root Directory** vazio (a raiz do repositório): instalação, pasta publicada e rotas vêm do `vercel.json`.
-3. Em **Environment Variables**, crie:
-   - `DATABASE_URL`: a URI do **Transaction pooler**;
-   - `INITIAL_TI_EMAIL` e `INITIAL_TI_PASSWORD` (pelo menos 8 caracteres): o usuário de TI é criado na primeira chamada à API, se ainda não existir.
-4. Clique em **Deploy** e acesse o endereço `https://<projeto>.vercel.app` com esse usuário de TI.
+3. Em **Environment Variables**, crie `DATABASE_URL` com a URI do **Transaction pooler**.
+4. Clique em **Deploy**, acesse `https://<projeto>.vercel.app` e use **Criar o primeiro usuário de TI** na tela de login.
 
 Cada push na `main` gera um novo deploy. Os deploys de prévia (pull requests) usam as mesmas variáveis, portanto o mesmo banco.
 
 ## Rotas da API REST
 
-Todas as rotas, exceto o login, exigem o cabeçalho `Authorization: Bearer <token>`.
+Todas as rotas, exceto o login e o primeiro acesso, exigem o cabeçalho `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição | Requisito |
 |---|---|---|---|
+| GET | `/api/auth/primeiro-acesso` | Informa se o sistema ainda não tem nenhum usuário (`disponivel`). | Acesso |
+| POST | `/api/auth/primeiro-acesso` | Cria o primeiro usuário de TI (`nome`, `email`, `senha`) e já devolve a sessão. Responde 409 se já existir usuário. | Acesso |
 | POST | `/api/auth/login` | Faz login com `email` e `senha` e devolve o token da sessão. | Acesso |
 | GET | `/api/auth/me` | Retorna o usuário da sessão atual. | Acesso |
 | POST | `/api/auth/logout` | Encerra a sessão atual. | Acesso |

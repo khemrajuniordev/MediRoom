@@ -35,6 +35,29 @@ async function fazerLogin(email, senha) {
     sessionStorage.setItem(CHAVE_TOKEN, dados.token);
     return dados.usuario;
 }
+// GET /api/auth/primeiro-acesso: true enquanto o sistema não tem nenhum usuário
+async function primeiroAcessoDisponivel() {
+    const resposta = await fetch(API_URL + "/auth/primeiro-acesso");
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta));
+    }
+    const dados = await resposta.json();
+    return dados.disponivel;
+}
+// POST /api/auth/primeiro-acesso: cria o primeiro usuário de TI e já entra
+async function criarPrimeiroAcesso(nome, email, senha) {
+    const resposta = await fetch(API_URL + "/auth/primeiro-acesso", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: nome, email: email, senha: senha }),
+    });
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta));
+    }
+    const dados = await resposta.json();
+    sessionStorage.setItem(CHAVE_TOKEN, dados.token);
+    return dados.usuario;
+}
 async function buscarUsuarioAtual() {
     if (!sessionStorage.getItem(CHAVE_TOKEN)) {
         return null;

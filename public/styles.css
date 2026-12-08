@@ -133,6 +133,28 @@ h1, h2, h3 {
   color: var(--taupe);
 }
 
+/* Primeiro acesso: aparece no login só enquanto não existe nenhum usuário */
+.primeiro-acesso {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.primeiro-acesso p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--taupe);
+}
+
+.primeiro-acesso.escondido,
+#campo-perfil-cadastro.escondido {
+  display: none;
+}
+
 /* botão com cara de link (Design System: botão "Texto") */
 .botao-texto {
   background: none;

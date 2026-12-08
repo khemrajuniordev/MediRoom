@@ -70,6 +70,18 @@ const cadSenha = document.getElementById("usuario-senha") as HTMLInputElement;
 const cadConfirmar = document.getElementById("usuario-senha-confirmar") as HTMLInputElement;
 const cadastroAviso = document.getElementById("cadastro-aviso") as HTMLElement;
 const botaoVoltarCadastro = document.getElementById("botao-voltar-cadastro") as HTMLButtonElement;
+const tituloCadastroUsuario = document.getElementById("titulo-cadastro-usuario") as HTMLElement;
+const textoCadastroUsuario = document.getElementById("texto-cadastro-usuario") as HTMLElement;
+const campoPerfilCadastro = document.getElementById("campo-perfil-cadastro") as HTMLElement;
+const botaoEnviarCadastroUsuario = document.getElementById("botao-criar-perfil-enviar") as HTMLButtonElement;
+
+// Primeiro acesso (sistema sem nenhum usuário)
+const blocoPrimeiroAcesso = document.getElementById("primeiro-acesso") as HTMLElement;
+const botaoPrimeiroAcesso = document.getElementById("botao-primeiro-acesso") as HTMLButtonElement;
+const loginRodapeTI = document.getElementById("login-rodape-ti") as HTMLElement;
+
+// true enquanto a tela de cadastro está criando o primeiro usuário de TI
+let modoPrimeiroAcesso = false;
 
 const usuarioNomeTopo = document.getElementById("usuario-nome-topo") as HTMLElement;
 const usuarioPerfil = document.getElementById("usuario-perfil") as HTMLElement;
@@ -968,13 +980,50 @@ function mostrarLogin(): void {
   app.classList.add("escondido");
   telaCadastro.classList.add("escondido");
   telaLogin.classList.remove("escondido");
+  verificarPrimeiroAcesso();
 }
+
+// Mostra "Criar o primeiro usuário de TI" só enquanto o sistema não tem nenhum usuário
+async function verificarPrimeiroAcesso(): Promise<void> {
+  let disponivel = false;
+  try {
+    disponivel = await primeiroAcessoDisponivel();
+  } catch {
+    disponivel = false; // sem resposta do servidor, fica o login normal
+  }
+  blocoPrimeiroAcesso.classList.toggle("escondido", !disponivel);
+  loginRodapeTI.classList.toggle("escondido", disponivel);
+}
+
+// A mesma tela de cadastro serve para a TI criar perfis e para o primeiro acesso
+function configurarCadastroUsuario(primeiroAcesso: boolean): void {
+  modoPrimeiroAcesso = primeiroAcesso;
+  tituloCadastroUsuario.textContent = primeiroAcesso ? "Primeiro acesso" : "Cadastrar perfil";
+  textoCadastroUsuario.textContent = primeiroAcesso
+    ? "Crie o primeiro usuário de TI. Depois, novos perfis são cadastrados por ele."
+    : "Escolha o tipo de perfil e informe os dados de acesso.";
+  campoPerfilCadastro.classList.toggle("escondido", primeiroAcesso);
+  botaoEnviarCadastroUsuario.textContent = primeiroAcesso ? "Criar e entrar" : "Criar perfil";
+  botaoVoltarCadastro.textContent = primeiroAcesso ? "Voltar ao login" : "Voltar ao sistema";
+}
+
+function mostrarPrimeiroAcesso(): void {
+  configurarCadastroUsuario(true);
+  telaLogin.classList.add("escondido");
+  telaCadastro.classList.remove("escondido");
+  limparErros(formCadastroUsuario, cadastroAviso);
+  formCadastroUsuario.reset();
+  cadNome.focus();
+}
+
+botaoPrimeiroAcesso.addEventListener("click", mostrarPrimeiroAcesso);
 
 function mostrarCadastro(): void {
   if (usuarioLogado?.perfil !== "TI") {
     mostrarMensagem("Somente o perfil TI pode cadastrar novos perfis.", "erro");
     return;
   }
+  configurarCadastroUsuario(false);
   app.classList.add("escondido");
   telaLogin.classList.add("escondido");
   telaCadastro.classList.remove("escondido");
@@ -985,6 +1034,11 @@ function mostrarCadastro(): void {
 botaoCriarPerfil.addEventListener("click", mostrarCadastro);
 
 botaoVoltarCadastro.addEventListener("click", function () {
+  if (modoPrimeiroAcesso) {
+    configurarCadastroUsuario(false);
+    mostrarLogin();
+    return;
+  }
   if (usuarioLogado?.perfil === "TI") {
     telaCadastro.classList.add("escondido");
     app.classList.remove("escondido");
@@ -1060,6 +1114,11 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
   evento.preventDefault();
   limparErros(formCadastroUsuario, cadastroAviso);
 
+  if (modoPrimeiroAcesso) {
+    await enviarPrimeiroAcesso();
+    return;
+  }
+
   if (usuarioLogado?.perfil !== "TI") {
     mostrarAviso(cadastroAviso, "Somente o perfil TI pode cadastrar novos perfis.", "erro");
     return;
@@ -1102,6 +1161,43 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
     mostrarAviso(cadastroAviso, textoDoErro(erro), "erro");
   }
 });
+
+// Primeiro acesso: mesmas validações do cadastro, sem o campo de perfil (é sempre TI)
+async function enviarPrimeiroAcesso(): Promise<void> {
+  const nome = cadNome.value.trim();
+  const email = cadEmail.value.trim().toLowerCase();
+  const senha = cadSenha.value;
+
+  if (nome.length < 3) {
+    erroNoCampo(cadastroAviso, cadNome, "Informe seu nome completo.");
+    return;
+  }
+  if (!emailValido(email)) {
+    erroNoCampo(cadastroAviso, cadEmail, "Informe um e-mail válido.");
+    return;
+  }
+  if (senha.length < 8) {
+    erroNoCampo(cadastroAviso, cadSenha, "A senha precisa ter pelo menos 8 caracteres.");
+    return;
+  }
+  if (cadConfirmar.value !== senha) {
+    erroNoCampo(cadastroAviso, cadConfirmar, "As senhas não são iguais.");
+    return;
+  }
+
+  botaoEnviarCadastroUsuario.disabled = true;
+  try {
+    const usuario = await criarPrimeiroAcesso(nome, email, senha);
+    formCadastroUsuario.reset();
+    configurarCadastroUsuario(false);
+    entrarNoSistema(usuario);
+    mostrarMensagem("Bem-vindo! Seu usuário de TI foi criado. Use \"Cadastrar perfil\" para criar os outros.", "sucesso");
+  } catch (erro) {
+    mostrarAviso(cadastroAviso, textoDoErro(erro), "erro");
+  } finally {
+    botaoEnviarCadastroUsuario.disabled = false;
+  }
+}
 
 // ---------- Barra do usuário ----------
 
