@@ -42,5 +42,28 @@ export class RecursoHospitalar {
 
         this._disponivel = true;
     }
+
+    // Edição do cadastro: muda nome, patrimônio e tipo.
+    // O status (_disponivel) não é editável: só muda por reservar() e liberar().
+    atualizarCadastro(nome: string, patrimonio: string, tipo: 'SALA' | 'EQUIPAMENTO'): void {
+        if (!nome.trim()) {
+            throw new Error('O nome do recurso é obrigatório.');
+        }
+
+        if (!patrimonio.trim()) {
+            throw new Error('O patrimônio é obrigatório.');
+        }
+
+        this.nome = nome.trim();
+        this.patrimonio = patrimonio.trim();
+        this.tipo = tipo;
+    }
+
+    // Um recurso em uso não pode sumir do sistema no meio de um procedimento.
+    garantirQuePodeSerExcluido(): void {
+        if (!this._disponivel) {
+            throw new Error('Recurso em uso não pode ser excluído. Registre a devolução primeiro.');
+        }
+    }
 }
 

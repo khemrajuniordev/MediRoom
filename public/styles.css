@@ -708,6 +708,82 @@ h1, h2, h3 {
   background-color: var(--acao-fundo-claro);
 }
 
+/* Cadastrar/Salvar + Cancelar lado a lado, no fim do cartão */
+.botoes-formulario {
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+}
+
+.botoes-formulario .botao-primario {
+  flex: 1;
+  margin-top: 0;
+}
+
+.botao-secundario-grande {
+  background-color: var(--superficie);
+  color: var(--acao);
+  border: 1px solid var(--acao);
+}
+
+.botao-secundario-grande:hover {
+  background-color: var(--acao-fundo-claro);
+}
+
+/* Botões só com ícone (Editar e Excluir na tabela de recursos) */
+.botao-icone {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--superficie);
+  color: var(--acao);
+  border: 1px solid var(--borda);
+}
+
+.botao-icone .icone {
+  width: 17px;
+  height: 17px;
+}
+
+.botao-icone:hover {
+  background-color: var(--acao-fundo-claro);
+  border-color: var(--acao);
+}
+
+.botao-icone-perigo {
+  color: var(--erro);
+}
+
+.botao-icone-perigo:hover {
+  border-color: var(--erro);
+}
+
+.acoes-tabela {
+  display: flex;
+  gap: 6px;
+}
+
+/* a tabela de recursos tem 5 colunas: um pouco menos de espaço lateral nas células */
+#tela-recursos th,
+#tela-recursos td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* Formulário em modo de edição e a linha que está sendo editada */
+.formulario.editando {
+  border-color: var(--acao);
+  box-shadow: 0 0 0 1px var(--acao);
+}
+
+tbody tr.linha-em-edicao,
+tbody tr.linha-em-edicao:hover {
+  background-color: var(--acao-fundo-claro);
+}
+
 .botao:disabled {
   background-color: var(--desabilitado-fundo);
   color: var(--desabilitado-texto);

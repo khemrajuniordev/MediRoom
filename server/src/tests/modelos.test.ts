@@ -45,6 +45,39 @@ describe('Testes da classe RecursoHospitalar', () => {
         assert.equal(recurso.disponivel, true);
     });
 
+    it('deve atualizar o cadastro sem mudar o status de uso', () => {
+        const recurso = new RecursoHospitalar(
+            1, 'Sala Cirúrgica 1', 'SALA-001', 'SALA'
+        );
+        recurso.reservar();
+
+        recurso.atualizarCadastro('  Sala Cirúrgica 1A ', ' SALA-001A ', 'SALA');
+
+        assert.equal(recurso.nome, 'Sala Cirúrgica 1A');
+        assert.equal(recurso.patrimonio, 'SALA-001A');
+        assert.equal(recurso.disponivel, false);
+    });
+
+    it('não deve aceitar edição com nome ou patrimônio vazio', () => {
+        const recurso = new RecursoHospitalar(
+            1, 'Sala Cirúrgica 1', 'SALA-001', 'SALA'
+        );
+
+        assert.throws(() => recurso.atualizarCadastro(' ', 'SALA-001', 'SALA'));
+        assert.throws(() => recurso.atualizarCadastro('Sala', '', 'SALA'));
+        assert.equal(recurso.nome, 'Sala Cirúrgica 1');
+    });
+
+    it('não deve permitir excluir um recurso em uso', () => {
+        const recurso = new RecursoHospitalar(
+            1, 'Desfibrilador', 'EQP-001', 'EQUIPAMENTO'
+        );
+
+        assert.doesNotThrow(() => recurso.garantirQuePodeSerExcluido());
+        recurso.reservar();
+        assert.throws(() => recurso.garantirQuePodeSerExcluido());
+    });
+
 });
 
 describe('Testes da classe MovimentacaoReserva', () => {

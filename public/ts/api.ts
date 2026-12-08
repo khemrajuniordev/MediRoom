@@ -159,6 +159,32 @@ async function cadastrarRecurso(nome: string, patrimonio: string, tipo: string):
   return await resposta.json();
 }
 
+// PUT /api/recursos/:id (editar o cadastro)
+async function editarRecurso(id: number, nome: string, patrimonio: string, tipo: string): Promise<Recurso> {
+  const resposta = await requisicaoAutenticada("/recursos/" + id, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nome: nome, patrimonio: patrimonio, tipo: tipo }),
+  });
+
+  if (!resposta.ok) {
+    throw new Error(await lerErro(resposta));
+  }
+
+  return await resposta.json();
+}
+
+// DELETE /api/recursos/:id (responde 204, sem corpo)
+async function excluirRecurso(id: number): Promise<void> {
+  const resposta = await requisicaoAutenticada("/recursos/" + id, {
+    method: "DELETE",
+  });
+
+  if (!resposta.ok) {
+    throw new Error(await lerErro(resposta));
+  }
+}
+
 // POST /api/reservas/checkout (RF02)
 // Devolve a resposta inteira para o main.ts conseguir ver se foi 409 (conflito)
 async function fazerCheckout(recursoId: number, responsavel: string, procedimento: string): Promise<Response> {
