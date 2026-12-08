@@ -143,25 +143,26 @@ Quando o `DATABASE_URL` aponta para um servidor que não é `localhost`, a conex
    - **Session pooler** (porta 5432): para preparar o banco a partir do seu computador.
    - **Transaction pooler** (porta 6543): para a Vercel.
 
-### 2. Preparar o banco (uma vez, do seu computador)
+### 2. Criar as tabelas com o Supabase CLI (uma vez)
 
-No PowerShell, na pasta do projeto, defina as variáveis só para esta janela e rode o setup:
+Faça login no Supabase CLI (abre o navegador) e rode o schema e os dados de demonstração no projeto. `<ref>` é o código do projeto, o mesmo do endereço `https://<ref>.supabase.co`:
 
 ```powershell
-$env:DATABASE_URL = "<URI do Session pooler>"
-$env:INITIAL_TI_EMAIL = "ti@mediroom.local"
-$env:INITIAL_TI_PASSWORD = "<senha do usuário de TI de produção>"
-npm --prefix server run db:setup
+npx supabase login
+npx supabase db query --remote=<ref> --file db/schema.sql --yes
+npx supabase db query --remote=<ref> --file db/seed.sql --yes
 ```
 
-O setup aplica o schema, os dados de demonstração e cria o usuário de TI inicial. As variáveis da janela têm prioridade sobre o `server/.env`, que continua apontando para o banco local. Feche a janela ao terminar.
+O usuário de TI inicial não é criado por SQL, porque a senha precisa do hash `scrypt` gerado pelo sistema. Ele é criado pela própria API na Vercel (passo 3). Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
 
 ### 3. Publicar na Vercel
 
 1. Na Vercel, **Add New › Project** e importe este repositório do GitHub.
-2. Deixe **Framework Preset** como **Other** e a pasta raiz como está: instalação, pasta publicada e rotas vêm do `vercel.json`.
-3. Em **Environment Variables**, crie `DATABASE_URL` com a URI do **Transaction pooler**.
-4. Clique em **Deploy** e acesse o endereço `https://<projeto>.vercel.app` com o usuário de TI criado no passo 2.
+2. Em **Framework Preset** escolha **Other** e deixe **Root Directory** vazio (a raiz do repositório): instalação, pasta publicada e rotas vêm do `vercel.json`.
+3. Em **Environment Variables**, crie:
+   - `DATABASE_URL`: a URI do **Transaction pooler**;
+   - `INITIAL_TI_EMAIL` e `INITIAL_TI_PASSWORD` (pelo menos 8 caracteres): o usuário de TI é criado na primeira chamada à API, se ainda não existir.
+4. Clique em **Deploy** e acesse o endereço `https://<projeto>.vercel.app` com esse usuário de TI.
 
 Cada push na `main` gera um novo deploy. Os deploys de prévia (pull requests) usam as mesmas variáveis, portanto o mesmo banco.
 
