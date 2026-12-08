@@ -56,14 +56,13 @@ MediRoom/
 │   │   ├── app.ts                  # App Express (rotas e arquivos estáticos), sem listen()
 │   │   ├── auth/                   # Perfis e hash de senha
 │   │   ├── controllers/            # Lógica de cada rota
-│   │   ├── db/                     # Preparação do banco (setup e bootstrap)
+│   │   ├── db/                     # Gerador do SQL de um usuário (usuario:sql)
 │   │   ├── middleware/             # Verificação de login e de perfil TI
 │   │   ├── modelos/                # Entidades OO: RecursoHospitalar e MovimentacaoReserva
 │   │   ├── routes/                 # Definição das rotas da API
 │   │   ├── tests/                  # Testes automatizados
-│   │   ├── conexao.ts              # Pool de conexões com o PostgreSQL
-│   │   ├── testar-db.ts            # Script para testar a conexão com o banco
-│   │   └── server.ts               # Servidor local: prepara o banco e chama listen()
+│   │   ├── conexao.ts              # Pool de conexões com o PostgreSQL do Supabase
+│   │   └── server.ts               # Servidor local de desenvolvimento (listen())
 │   ├── .env.example                # Modelo de variáveis de ambiente
 │   ├── package.json                # Dependências e scripts do servidor
 │   └── tsconfig.json               # Configuração do TypeScript do servidor
@@ -74,9 +73,10 @@ MediRoom/
 
 ## Configuração local
 
+O ambiente local usa o mesmo banco do Supabase; não é preciso instalar PostgreSQL. As tabelas precisam ter sido criadas antes (veja [Deploy: Supabase e Vercel](#deploy-supabase-e-vercel), passos 1 e 2).
+
 ### Pré-requisitos
 
-- PostgreSQL (com pgAdmin ou psql)
 - Node.js 18 ou superior
 - Git
 
@@ -96,36 +96,17 @@ MediRoom/
    Copy-Item .\server\.env.example .\server\.env
    ```
 
-   Edite `server/.env`:
-   - `DATABASE_URL`: troque `YOUR_PASSWORD` pela senha do seu PostgreSQL. Caracteres especiais da senha precisam ser codificados para URL (por exemplo, `@` vira `%40`).
-   - `INITIAL_TI_PASSWORD`: senha de pelo menos 8 caracteres para o primeiro usuário de TI.
+   Em `server/.env`, coloque em `DATABASE_URL` a URI do **Session pooler** do Supabase, com a senha do banco. Caracteres especiais da senha precisam ser codificados para URL (por exemplo, `@` vira `%40`).
 
    Não compartilhe nem envie o `server/.env` para o GitHub.
 
-3. Prepare o banco e os dados de demonstração:
-
-   ```powershell
-   npm --prefix server run db:setup
-   ```
-
-   O comando cria o banco `mediroom` (se o usuário tiver permissão), aplica o schema e os dados de exemplo. Pode ser rodado mais de uma vez sem duplicar nada.
-
-4. Teste a conexão (opcional). Deve aparecer `Conexão OK!` e a lista de recursos:
-
-   ```powershell
-   cd server
-   npx tsx src/testar-db.ts
-   ```
-
-5. Inicie o servidor:
+3. Inicie o servidor:
 
    ```powershell
    npm --prefix server run dev
    ```
 
-6. Acesse `http://localhost:3000` e entre com o e-mail de `INITIAL_TI_EMAIL` (padrão `ti@mediroom.local`) e a senha de `INITIAL_TI_PASSWORD`.
-
-Se a conexão falhar, confira a senha no `.env`, a porta (padrão 5432) e se o PostgreSQL está ligado.
+4. Acesse `http://localhost:3000` e entre com um usuário cadastrado (ou use **Criar o primeiro usuário de TI**, se o banco ainda não tiver nenhum).
 
 ## Deploy: Supabase e Vercel
 
@@ -134,13 +115,13 @@ Em produção, o banco fica no [Supabase](https://supabase.com) (PostgreSQL gere
 - a pasta `public/` é publicada como site estático;
 - as rotas `/api/*` rodam como função serverless (`api/index.ts`), com o mesmo app Express usado localmente.
 
-Quando o `DATABASE_URL` aponta para um servidor que não é `localhost`, a conexão usa SSL automaticamente.
+A conexão com o banco usa SSL.
 
 ### 1. Criar o banco no Supabase
 
 1. Crie um projeto no Supabase (região sugerida: South America, São Paulo) e guarde a senha do banco.
 2. No botão **Connect** do projeto, copie duas URIs, trocando `[YOUR-PASSWORD]` pela senha:
-   - **Session pooler** (porta 5432): para preparar o banco a partir do seu computador.
+   - **Session pooler** (porta 5432): para rodar o servidor no seu computador.
    - **Transaction pooler** (porta 6543): para a Vercel.
 
 ### 2. Criar as tabelas com o Supabase CLI (uma vez)
@@ -157,7 +138,7 @@ O primeiro usuário de TI é criado pela tela de login: enquanto o banco não te
 
 Para criar um usuário direto pelo SQL Editor do Supabase, gere o comando com a senha já em hash (ela é digitada sem aparecer e não fica salva): `npm --prefix server run usuario:sql -- <email> ["Nome"] [TI|ENFERMEIRA|MEDICO]`.
 
-Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
+Alternativa sem o CLI: cole o conteúdo de `db/schema.sql` e depois o de `db/seed.sql` no **SQL Editor** do Supabase e execute. Os dois arquivos podem ser rodados mais de uma vez sem duplicar nada.
 
 ### 3. Publicar na Vercel
 

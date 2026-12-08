@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import type { PoolClient, QueryResultRow } from "pg";
 import { pool } from "../conexao";
-import type { Perfil, UsuarioAutenticado } from "../auth/perfil";
+import type { UsuarioAutenticado } from "../auth/perfil";
 import { gerarHashSenha, verificarSenha } from "../auth/senha";
 import { emailValido } from "./usuariosController";
 

@@ -8,7 +8,7 @@ import usuariosRoutes from "./routes/usuariosRoutes";
 import { autenticar } from "./middleware/autenticacao";
 
 // O app Express fica separado do listen():
-// - localmente, o server.ts prepara o banco e chama listen();
+// - localmente, o server.ts chama listen();
 // - na Vercel, o api/index.ts exporta este app como função serverless.
 const app = express();
 
