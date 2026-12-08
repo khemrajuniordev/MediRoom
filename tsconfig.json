@@ -11,6 +11,7 @@
       "node"
     ],
     "typeRoots": [
+      "./node_modules/@types",
       "./server/node_modules/@types"
     ]
   },

@@ -153,7 +153,13 @@ npx supabase db query --remote=<ref> --file db/schema.sql --yes
 npx supabase db query --remote=<ref> --file db/seed.sql --yes
 ```
 
-O usuário de TI inicial não é criado por SQL, porque a senha precisa do hash `scrypt` gerado pelo sistema. Ele é criado pela própria API na Vercel (passo 3). Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
+O usuário de TI inicial é criado pela própria API na Vercel (passo 3). Para criar um usuário direto pelo SQL Editor do Supabase, gere o comando com a senha já em hash (a senha é digitada sem aparecer e não fica salva):
+
+```powershell
+npm --prefix server run usuario:sql -- ti@mediroom.local
+```
+
+Opcionalmente informe também o nome e o perfil (`TI`, `ENFERMEIRA` ou `MEDICO`): `-- email "Nome" MEDICO`. Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
 
 ### 3. Publicar na Vercel
 
