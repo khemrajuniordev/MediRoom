@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediRoom - Salas Cirúrgicas e Equipamentos</title>
+  <!-- Public Sans: sóbria e muito legível, com números de largura fixa. Sem internet, usa Segoe UI. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,6 +24,9 @@
     <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
     <symbol id="i-retirada" viewBox="0 0 24 24"><path d="M17 7 7 17M8 7h9v9"/></symbol>
     <symbol id="i-devolucao" viewBox="0 0 24 24"><path d="M17 7 7 17M16 17H7V8"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4M19 12H9"/></symbol>
     <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
     <symbol id="i-excluir" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></symbol>
   </svg>
@@ -131,6 +138,12 @@
       <header class="topo">
         <h1 class="topo-titulo">MediRoom</h1>
 
+        <form id="form-busca-global" class="busca-global" role="search">
+          <svg class="icone" aria-hidden="true"><use href="#i-busca"></use></svg>
+          <label for="busca-global" class="sr-only">Buscar recurso ou patrimônio</label>
+          <input id="busca-global" type="search" placeholder="Buscar recurso ou patrimônio" autocomplete="off" />
+        </form>
+
         <div class="topo-direita">
           <button id="botao-criar-perfil" type="button" class="botao botao-secundario escondido">Cadastrar perfil</button>
           <div class="usuario-info">
@@ -138,7 +151,7 @@
             <span id="usuario-perfil" class="etiqueta etiqueta-perfil"></span>
           </div>
           <div id="usuario-iniciais" class="topo-usuario" aria-hidden="true"></div>
-          <button id="botao-sair" type="button" class="botao botao-secundario">Sair</button>
+          <button id="botao-sair" type="button" class="botao botao-icone" aria-label="Sair" title="Sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"></use></svg></button>
         </div>
       </header>
 
@@ -156,46 +169,52 @@
           <div class="indicadores">
             <article class="indicador">
               <div class="indicador-topo">
-                <h3>Salas cirúrgicas</h3>
                 <span class="indicador-icone"><svg class="icone" aria-hidden="true"><use href="#i-sala"></use></svg></span>
+                <h3>Salas cirúrgicas</h3>
               </div>
-              <p class="indicador-numero">
-                <span id="salas-em-uso" class="texto-em-uso">0</span>
-                <span id="salas-total" class="indicador-unidade">em uso</span>
-              </p>
-              <p id="salas-disponiveis" class="indicador-apoio">0 disponíveis</p>
+              <div class="indicador-corpo">
+                <svg class="anel" viewBox="0 0 40 40" aria-hidden="true"><circle class="anel-fundo" cx="20" cy="20" r="16" pathLength="100"></circle><circle id="anel-salas" class="anel-valor" cx="20" cy="20" r="16" pathLength="100"></circle></svg>
+                <div>
+                  <p class="indicador-numero"><span id="salas-em-uso" class="texto-em-uso">0</span> <span id="salas-total" class="indicador-unidade">em uso</span></p>
+                  <p id="salas-disponiveis" class="indicador-apoio">0 disponíveis</p>
+                </div>
+              </div>
               <div class="barra"><div id="barra-salas" class="barra-preenchida"></div></div>
             </article>
 
             <article class="indicador">
               <div class="indicador-topo">
-                <h3>Equipamentos portáteis</h3>
                 <span class="indicador-icone indicador-icone-acao"><svg class="icone" aria-hidden="true"><use href="#i-equipamento"></use></svg></span>
+                <h3>Equipamentos portáteis</h3>
               </div>
-              <p class="indicador-numero">
-                <span id="equip-em-uso" class="texto-em-uso">0</span>
-                <span id="equip-total" class="indicador-unidade">em uso</span>
-              </p>
-              <p id="equip-disponiveis" class="indicador-apoio">0 disponíveis</p>
+              <div class="indicador-corpo">
+                <svg class="anel" viewBox="0 0 40 40" aria-hidden="true"><circle class="anel-fundo" cx="20" cy="20" r="16" pathLength="100"></circle><circle id="anel-equip" class="anel-valor" cx="20" cy="20" r="16" pathLength="100"></circle></svg>
+                <div>
+                  <p class="indicador-numero"><span id="equip-em-uso" class="texto-em-uso">0</span> <span id="equip-total" class="indicador-unidade">em uso</span></p>
+                  <p id="equip-disponiveis" class="indicador-apoio">0 disponíveis</p>
+                </div>
+              </div>
               <div class="barra"><div id="barra-equip" class="barra-preenchida"></div></div>
             </article>
 
             <article class="indicador">
               <div class="indicador-topo">
-                <h3>Solicitações ativas</h3>
                 <span class="indicador-icone indicador-icone-alerta"><svg class="icone" aria-hidden="true"><use href="#i-relogio"></use></svg></span>
+                <h3>Solicitações ativas</h3>
               </div>
-              <p class="indicador-numero">
-                <span id="reservas-ativas">0</span>
-                <span class="indicador-unidade">em aberto</span>
-              </p>
-              <p id="reservas-mais-antiga" class="indicador-apoio">Nenhuma retirada em aberto</p>
+              <div class="indicador-corpo">
+                <span class="anel-com-texto"><svg class="anel anel-alerta" viewBox="0 0 40 40" aria-hidden="true"><circle class="anel-fundo" cx="20" cy="20" r="16" pathLength="100"></circle><circle id="anel-reservas" class="anel-valor" cx="20" cy="20" r="16" pathLength="100"></circle></svg><span id="anel-reservas-texto" class="anel-texto" aria-hidden="true">0</span></span>
+                <div>
+                  <p class="indicador-numero"><span id="reservas-ativas">0</span> <span class="indicador-unidade">em aberto</span></p>
+                  <p id="reservas-mais-antiga" class="indicador-apoio">Nenhuma retirada em aberto</p>
+                </div>
+              </div>
             </article>
           </div>
 
           <!-- Atalhos para as outras telas -->
           <div class="atalhos">
-            <a href="#recursos" class="botao botao-primario botao-link">+ Cadastrar ativo</a>
+            <a href="#recursos" class="botao botao-primario botao-link"><span aria-hidden="true">+</span> Cadastrar ativo</a>
             <a href="#reservas" class="botao botao-secundario botao-link">Registrar retirada</a>
           </div>
 
@@ -204,6 +223,11 @@
           <!-- Status de cada recurso -->
           <section class="cartao" aria-labelledby="titulo-monitoramento">
             <h3 id="titulo-monitoramento" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Ativos e monitoramento em tempo real</h3>
+            <div class="abas" role="group" aria-label="Filtrar ativos">
+              <button type="button" class="aba ativa" data-filtro="todos" aria-pressed="true">Todos</button>
+              <button type="button" class="aba" data-filtro="disponivel" aria-pressed="false">Disponíveis</button>
+              <button type="button" class="aba" data-filtro="em-uso" aria-pressed="false">Em uso</button>
+            </div>
             <div id="lista-recursos" class="lista-recursos">
               <p>Carregando...</p>
             </div>
