@@ -79,7 +79,7 @@ test("não deve permitir check-in duplicado em movimentação já encerrada", ()
   );
 
   assert.equal(segundoCheckin.sucesso, false);
-  assert.match(segundoCheckin.mensagem, /já foi encerrada/i);
+  assert.match(segundoCheckin.mensagem, /já foi devolvida/i);
 });
 
 test("deve retornar 400 quando o ID da reserva for inválido", async () => {

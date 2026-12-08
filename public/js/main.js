@@ -95,8 +95,8 @@ const PERMISSOES = {
 };
 const NOMES_PERFIS = {
     TI: "TI",
-    MEDICO: "Médico",
-    ENFERMEIRA: "Enfermeira",
+    MEDICO: "Médico(a)",
+    ENFERMEIRA: "Enfermeiro(a)",
 };
 function perfilValido(perfil) {
     return Object.prototype.hasOwnProperty.call(NOMES_PERFIS, perfil);
@@ -161,7 +161,7 @@ window.addEventListener("hashchange", function () {
 // Quando o servidor está desligado o fetch dá TypeError ("Failed to fetch")
 function textoDoErro(erro) {
     if (erro instanceof TypeError) {
-        return "servidor fora do ar. Ele está rodando?";
+        return "sem conexão com o servidor. Tente de novo em instantes.";
     }
     return erro.message;
 }
@@ -512,7 +512,7 @@ function mostrarCartoesRecursos() {
         return true;
     });
     if (filtrados.length === 0) {
-        const texto = filtroAtivos === "em-uso" ? "Nenhum ativo em uso agora." : "Nenhum ativo disponível agora.";
+        const texto = filtroAtivos === "em-uso" ? "Nenhum recurso em uso agora." : "Nenhum recurso disponível agora.";
         cartoesRecursos.appendChild(criarElemento("p", "lista-vazia", texto));
         return;
     }
@@ -561,7 +561,7 @@ function criarBotaoReservar(recursoId) {
     const botao = document.createElement("button");
     botao.type = "button";
     botao.className = "botao botao-secundario botao-largo";
-    botao.appendChild(document.createTextNode("Reservar"));
+    botao.appendChild(document.createTextNode("Retirar"));
     botao.appendChild(criarIcone("seta"));
     botao.addEventListener("click", function () {
         location.hash = "reservas";
@@ -684,7 +684,7 @@ function iniciarEdicao(recurso) {
     inputNome.value = recurso.nome;
     inputPatrimonio.value = recurso.patrimonio;
     selectTipo.value = recurso.tipo;
-    tituloCadastroTexto.textContent = "Editar ativo hospitalar";
+    tituloCadastroTexto.textContent = "Editar recurso";
     botaoCadastro.textContent = "Salvar alterações";
     botaoCancelarEdicao.classList.remove("escondido");
     formCadastro.classList.add("editando");
@@ -696,7 +696,7 @@ function iniciarEdicao(recurso) {
 function sairDaEdicao() {
     recursoEmEdicao = null;
     formCadastro.reset();
-    tituloCadastroTexto.textContent = "Cadastrar ativo hospitalar";
+    tituloCadastroTexto.textContent = "Cadastrar recurso";
     botaoCadastro.textContent = "Cadastrar";
     botaoCancelarEdicao.classList.add("escondido");
     formCadastro.classList.remove("editando");
@@ -760,7 +760,7 @@ function mostrarAbertas() {
     tabelaAbertas.innerHTML = "";
     const abertas = reservasEmAberto();
     if (abertas.length === 0) {
-        linhaVazia(tabelaAbertas, 5, "Nenhuma reserva em aberto.");
+        linhaVazia(tabelaAbertas, 5, "Nenhuma retirada em aberto.");
         return;
     }
     for (const reserva of abertas) {
@@ -847,7 +847,7 @@ async function atualizarTela() {
         }
     }
     catch (erro) {
-        mostrarMensagem("Erro ao conectar com o servidor. Ele está rodando?", "erro");
+        mostrarMensagem("Sem conexão com o servidor. Tente de novo em instantes.", "erro");
     }
 }
 // Os tempos ("em uso há 15 min") andam sozinhos a cada minuto
@@ -868,7 +868,7 @@ formCadastro.addEventListener("submit", async function (evento) {
             try {
                 const editado = await editarRecurso(recursoEmEdicao, inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
                 sairDaEdicao();
-                mostrarMensagem("Recurso \"" + editado.nome + "\" atualizado com sucesso!", "sucesso");
+                mostrarMensagem("Recurso \"" + editado.nome + "\" atualizado.", "sucesso");
                 await atualizarTela();
             }
             catch (erro) {
@@ -878,7 +878,7 @@ formCadastro.addEventListener("submit", async function (evento) {
         }
         try {
             const novo = await cadastrarRecurso(inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
-            mostrarMensagem("Recurso \"" + novo.nome + "\" cadastrado com sucesso!", "sucesso");
+            mostrarMensagem("Recurso \"" + novo.nome + "\" cadastrado.", "sucesso");
             formCadastro.reset();
             await atualizarTela();
         }
@@ -895,7 +895,7 @@ formCheckout.addEventListener("submit", async function (evento) {
         try {
             const resposta = await fazerCheckout(recursoId, inputResponsavel.value.trim(), inputProcedimento.value.trim());
             if (resposta.ok) {
-                mostrarMensagem("Retirada registrada com sucesso!", "sucesso");
+                mostrarMensagem("Retirada registrada.", "sucesso");
                 formCheckout.reset();
                 await atualizarTela();
                 return;
@@ -916,7 +916,7 @@ formCheckout.addEventListener("submit", async function (evento) {
             mostrarMensagem("Não foi possível fazer a retirada: " + (await lerErro(resposta)), "erro");
         }
         catch (erro) {
-            mostrarMensagem("Erro ao conectar com o servidor.", "erro");
+            mostrarMensagem("Sem conexão com o servidor. Tente de novo em instantes.", "erro");
         }
     });
 });
@@ -926,11 +926,11 @@ async function devolver(reservaId, botao) {
     botao.classList.add("carregando");
     try {
         await fazerCheckin(reservaId);
-        mostrarMensagem("Devolução registrada! Recurso disponível novamente.", "sucesso");
+        mostrarMensagem("Devolução registrada. O recurso está disponível de novo.", "sucesso");
         await atualizarTela();
     }
     catch (erro) {
-        mostrarMensagem("Não foi possível fazer o check-in: " + textoDoErro(erro), "erro");
+        mostrarMensagem("Não foi possível registrar a devolução: " + textoDoErro(erro), "erro");
         botao.classList.remove("carregando");
         botao.disabled = false;
     }
@@ -1150,7 +1150,7 @@ formCadastroUsuario.addEventListener("submit", async function (evento) {
         formCadastroUsuario.reset();
         telaCadastro.classList.add("escondido");
         app.classList.remove("escondido");
-        mostrarMensagem("Perfil " + NOMES_PERFIS[perfil] + " criado com sucesso.", "sucesso");
+        mostrarMensagem("Perfil " + NOMES_PERFIS[perfil] + " criado.", "sucesso");
     }
     catch (erro) {
         mostrarAviso(cadastroAviso, textoDoErro(erro), "erro");
@@ -1183,7 +1183,7 @@ async function enviarPrimeiroAcesso() {
         formCadastroUsuario.reset();
         configurarCadastroUsuario(false);
         entrarNoSistema(usuario);
-        mostrarMensagem("Bem-vindo! Seu usuário de TI foi criado. Use \"Cadastrar perfil\" para criar os outros.", "sucesso");
+        mostrarMensagem("Boas-vindas! Seu usuário de TI foi criado. Use \"Cadastrar perfil\" para cadastrar o restante da equipe.", "sucesso");
     }
     catch (erro) {
         mostrarAviso(cadastroAviso, textoDoErro(erro), "erro");

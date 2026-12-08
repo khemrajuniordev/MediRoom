@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediRoom - Salas Cirúrgicas e Equipamentos</title>
+  <title>MediRoom: salas cirúrgicas e equipamentos</title>
   <!-- Public Sans: sóbria e muito legível, com números de largura fixa. Sem internet, usa Segoe UI. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -126,7 +126,7 @@
         <ul class="menu">
           <li><a href="#painel" class="menu-link" data-tela="painel"><svg class="icone" aria-hidden="true"><use href="#i-painel"></use></svg>Painel</a></li>
           <li><a href="#recursos" class="menu-link" data-tela="recursos"><svg class="icone" aria-hidden="true"><use href="#i-recursos"></use></svg>Recursos</a></li>
-          <li><a href="#reservas" class="menu-link" data-tela="reservas"><svg class="icone" aria-hidden="true"><use href="#i-reservas"></use></svg>Reservas</a></li>
+          <li><a href="#reservas" class="menu-link" data-tela="reservas"><svg class="icone" aria-hidden="true"><use href="#i-reservas"></use></svg>Retiradas</a></li>
           <li><a href="#historico" class="menu-link" data-tela="historico"><svg class="icone" aria-hidden="true"><use href="#i-historico"></use></svg>Histórico</a></li>
         </ul>
       </nav>
@@ -200,7 +200,7 @@
             <article class="indicador">
               <div class="indicador-topo">
                 <span class="indicador-icone indicador-icone-alerta"><svg class="icone" aria-hidden="true"><use href="#i-relogio"></use></svg></span>
-                <h3>Solicitações ativas</h3>
+                <h3>Retiradas em aberto</h3>
               </div>
               <div class="indicador-corpo">
                 <span class="anel-com-texto"><svg class="anel anel-alerta" viewBox="0 0 40 40" aria-hidden="true"><circle class="anel-fundo" cx="20" cy="20" r="16" pathLength="100"></circle><circle id="anel-reservas" class="anel-valor" cx="20" cy="20" r="16" pathLength="100"></circle></svg><span id="anel-reservas-texto" class="anel-texto" aria-hidden="true">0</span></span>
@@ -214,7 +214,7 @@
 
           <!-- Atalhos para as outras telas -->
           <div class="atalhos">
-            <a href="#recursos" class="botao botao-primario botao-link"><span aria-hidden="true">+</span> Cadastrar ativo</a>
+            <a href="#recursos" class="botao botao-primario botao-link"><span aria-hidden="true">+</span> Cadastrar recurso</a>
             <a href="#reservas" class="botao botao-secundario botao-link">Registrar retirada</a>
           </div>
 
@@ -222,8 +222,8 @@
 
           <!-- Status de cada recurso -->
           <section class="cartao" aria-labelledby="titulo-monitoramento">
-            <h3 id="titulo-monitoramento" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Ativos e monitoramento em tempo real</h3>
-            <div class="abas" role="group" aria-label="Filtrar ativos">
+            <h3 id="titulo-monitoramento" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span>Situação dos recursos</h3>
+            <div class="abas" role="group" aria-label="Filtrar recursos">
               <button type="button" class="aba ativa" data-filtro="todos" aria-pressed="true">Todos</button>
               <button type="button" class="aba" data-filtro="disponivel" aria-pressed="false">Disponíveis</button>
               <button type="button" class="aba" data-filtro="em-uso" aria-pressed="false">Em uso</button>
@@ -257,7 +257,7 @@
 
             <!-- Cadastro -->
             <form id="form-cadastro" class="cartao formulario" aria-labelledby="titulo-cadastro">
-              <h3 id="titulo-cadastro" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span id="titulo-cadastro-texto">Cadastrar ativo hospitalar</span></h3>
+              <h3 id="titulo-cadastro" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span id="titulo-cadastro-texto">Cadastrar recurso</span></h3>
 
               <div class="campo">
                 <label for="cadastro-nome">Nome do recurso</label>
@@ -287,7 +287,7 @@
 
             <!-- Lista de recursos -->
             <section class="cartao" aria-labelledby="titulo-lista-recursos">
-              <h3 id="titulo-lista-recursos" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-painel"></use></svg></span>Ativos cadastrados</h3>
+              <h3 id="titulo-lista-recursos" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-painel"></use></svg></span>Recursos cadastrados</h3>
 
               <div class="filtros">
                 <div class="campo">
@@ -330,13 +330,13 @@
              TELA 3 - RESERVAS (RF02 e RF03)
              ===================================================== -->
         <section id="tela-reservas" class="tela" aria-labelledby="titulo-reservas">
-          <h2 id="titulo-reservas" class="titulo-secao">Reservas</h2>
+          <h2 id="titulo-reservas" class="titulo-secao">Retiradas</h2>
 
           <div class="grade-tela">
 
             <!-- Retirada -->
             <form id="form-checkout" class="cartao formulario" aria-labelledby="titulo-checkout">
-              <h3 id="titulo-checkout" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-retirada"></use></svg></span>Retirada (check-out)</h3>
+              <h3 id="titulo-checkout" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-retirada"></use></svg></span>Registrar retirada</h3>
 
               <div class="campo">
                 <label for="checkout-recurso">Selecionar recurso</label>
@@ -355,18 +355,18 @@
                 <input id="checkout-procedimento" name="procedimento" type="text" placeholder="Cirurgia cardíaca" required />
               </div>
 
-              <button type="submit" class="botao botao-primario">Efetuar retirada</button>
+              <button type="submit" class="botao botao-primario">Registrar retirada</button>
             </form>
 
             <!-- Reservas em aberto -->
             <section class="cartao" aria-labelledby="titulo-abertas">
-              <h3 id="titulo-abertas" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-relogio"></use></svg></span>Reservas em aberto</h3>
+              <h3 id="titulo-abertas" class="titulo-cartao"><span class="titulo-icone" aria-hidden="true"><svg class="icone"><use href="#i-relogio"></use></svg></span>Retiradas em aberto</h3>
 
               <div class="tabela-container">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Ativo/Patrimônio</th>
+                      <th scope="col">Recurso</th>
                       <th scope="col">Responsável</th>
                       <th scope="col">Procedimento</th>
                       <th scope="col">Retirada</th>
@@ -410,7 +410,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Ativo/Patrimônio</th>
+                    <th scope="col">Recurso</th>
                     <th scope="col">Responsável</th>
                     <th scope="col">Procedimento</th>
                     <th scope="col">Retirada</th>
@@ -429,7 +429,7 @@
       </main>
 
       <footer class="rodape">
-        <p>MediRoom - Projeto 06 - Trilha Fullstack TypeScript</p>
+        <p>MediRoom · Projeto 06 · Bootcamp 1000devs Fullstack</p>
       </footer>
     </div>
   </div>
