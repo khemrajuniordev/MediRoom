@@ -35,7 +35,7 @@ export function realizarCheckin(
   if (!movimentacao.estaAtiva()) {
     return {
       sucesso: false,
-      mensagem: "Esta movimentação já foi encerrada.",
+      mensagem: "Esta retirada já foi devolvida.",
       dataDevolucao: movimentacao.dataDevolucao,
       recursoDisponivel: movimentacao.recurso.disponivel,
     };
@@ -46,7 +46,7 @@ export function realizarCheckin(
 
     return {
       sucesso: true,
-      mensagem: "Check-in realizado com sucesso. Recurso liberado.",
+      mensagem: "Devolução registrada. Recurso liberado.",
       dataDevolucao: movimentacao.dataDevolucao,
       recursoDisponivel: movimentacao.recurso.disponivel,
     };
@@ -107,7 +107,7 @@ export async function realizarCheckinHttp(
   ) {
     res
       .status(400)
-      .json({ erro: "O ID da reserva deve ser um número inteiro positivo." });
+      .json({ erro: "Retirada inválida." });
     return;
   }
 
@@ -148,7 +148,7 @@ export async function realizarCheckinHttp(
 
     if (consulta.rows.length === 0) {
       await client.query("ROLLBACK");
-      res.status(404).json({ erro: "Reserva não encontrada." });
+      res.status(404).json({ erro: "Retirada não encontrada." });
       return;
     }
 
@@ -158,7 +158,7 @@ export async function realizarCheckinHttp(
       await client.query("ROLLBACK");
       res
         .status(409)
-        .json({ erro: "Esta movimentação já foi encerrada." });
+        .json({ erro: "Esta retirada já foi devolvida." });
       return;
     }
 
@@ -207,7 +207,7 @@ export async function realizarCheckinHttp(
     console.error("Erro ao processar check-in HTTP:", erro);
     res
       .status(500)
-      .json({ erro: "Erro interno ao realizar o check-in." });
+      .json({ erro: "Não foi possível registrar a devolução." });
   } finally {
     client.release();
   }

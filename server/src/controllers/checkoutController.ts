@@ -24,7 +24,7 @@ interface ReservaRow extends QueryResultRow {
 // Converte a linha do PostgreSQL para a entidade e valida o tipo antes de usa-la.
 function criarRecurso(row: RecursoRow): RecursoHospitalar {
     if (row.tipo !== "SALA" && row.tipo !== "EQUIPAMENTO") {
-        throw new Error("Tipo de recurso invalido retornado pelo banco.");
+        throw new Error("Tipo de recurso inválido retornado pelo banco.");
     }
 
     return new RecursoHospitalar(
@@ -59,7 +59,7 @@ export async function listarRecursos(_req: Request, res: Response) {
         return res.json(recursos.map(representarRecurso));
     } catch (erro) {
         console.error(erro);
-        return res.status(500).json({ erro: "Erro ao listar recursos" });
+        return res.status(500).json({ erro: "Não foi possível carregar os recursos." });
     }
 }
 
@@ -74,7 +74,7 @@ export async function cadastrarRecurso(req: Request, res: Response) {
         (tipo !== "SALA" && tipo !== "EQUIPAMENTO")
     ) {
         return res.status(400).json({
-            erro: "nome, patrimonio e tipo (SALA ou EQUIPAMENTO) sao obrigatorios",
+            erro: "Informe o nome, o patrimônio e o tipo (sala cirúrgica ou equipamento).",
         });
     }
 
@@ -95,11 +95,11 @@ export async function cadastrarRecurso(req: Request, res: Response) {
             "code" in erro && erro.code === "23505"
         ) {
             return res.status(409).json({
-                erro: "Ja existe um recurso com esse patrimonio",
+                erro: "Já existe um recurso com esse patrimônio.",
             });
         }
 
-        return res.status(500).json({ erro: "Erro ao criar recurso" });
+        return res.status(500).json({ erro: "Não foi possível cadastrar o recurso." });
     }
 }
 
@@ -119,7 +119,7 @@ function temCodigo(erro: unknown, codigo: string): boolean {
 export async function editarRecurso(req: Request, res: Response) {
     const id = lerId(req.params.id);
     if (id === null) {
-        return res.status(400).json({ erro: "id do recurso invalido" });
+        return res.status(400).json({ erro: "Recurso inválido." });
     }
 
     const { nome, patrimonio, tipo } = req.body ?? {};
@@ -129,7 +129,7 @@ export async function editarRecurso(req: Request, res: Response) {
         (tipo !== "SALA" && tipo !== "EQUIPAMENTO")
     ) {
         return res.status(400).json({
-            erro: "nome, patrimonio e tipo (SALA ou EQUIPAMENTO) sao obrigatorios",
+            erro: "Informe o nome, o patrimônio e o tipo (sala cirúrgica ou equipamento).",
         });
     }
 
@@ -139,7 +139,7 @@ export async function editarRecurso(req: Request, res: Response) {
             [id]
         );
         if (busca.rows.length === 0) {
-            return res.status(404).json({ erro: "Recurso nao encontrado" });
+            return res.status(404).json({ erro: "Recurso não encontrado." });
         }
 
         // A entidade valida e aplica a mudança; o status de uso fica como está.
@@ -152,16 +152,16 @@ export async function editarRecurso(req: Request, res: Response) {
             [recurso.nome, recurso.patrimonio, recurso.tipo, id]
         );
         if (resultado.rows.length === 0) {
-            return res.status(404).json({ erro: "Recurso nao encontrado" });
+            return res.status(404).json({ erro: "Recurso não encontrado." });
         }
 
         return res.json(representarRecurso(criarRecurso(resultado.rows[0])));
     } catch (erro) {
         if (temCodigo(erro, "23505")) {
-            return res.status(409).json({ erro: "Ja existe um recurso com esse patrimonio" });
+            return res.status(409).json({ erro: "Já existe um recurso com esse patrimônio." });
         }
         console.error(erro);
-        return res.status(500).json({ erro: "Erro ao editar recurso" });
+        return res.status(500).json({ erro: "Não foi possível salvar as alterações." });
     }
 }
 
@@ -173,7 +173,7 @@ const MENSAGEM_COM_HISTORICO =
 export async function excluirRecurso(req: Request, res: Response) {
     const id = lerId(req.params.id);
     if (id === null) {
-        return res.status(400).json({ erro: "id do recurso invalido" });
+        return res.status(400).json({ erro: "Recurso inválido." });
     }
 
     let client: PoolClient;
@@ -181,7 +181,7 @@ export async function excluirRecurso(req: Request, res: Response) {
         client = await pool.connect();
     } catch (erro) {
         console.error(erro);
-        return res.status(500).json({ erro: "Nao foi possivel conectar ao banco de dados" });
+        return res.status(500).json({ erro: "Não foi possível conectar ao banco de dados." });
     }
 
     try {
@@ -194,7 +194,7 @@ export async function excluirRecurso(req: Request, res: Response) {
         );
         if (busca.rows.length === 0) {
             await client.query("ROLLBACK");
-            return res.status(404).json({ erro: "Recurso nao encontrado" });
+            return res.status(404).json({ erro: "Recurso não encontrado." });
         }
 
         // Regra de domínio: recurso em uso não pode ser excluído.
@@ -230,7 +230,7 @@ export async function excluirRecurso(req: Request, res: Response) {
             return res.status(409).json({ erro: MENSAGEM_COM_HISTORICO });
         }
         console.error(erro);
-        return res.status(500).json({ erro: "Erro ao excluir recurso" });
+        return res.status(500).json({ erro: "Não foi possível excluir o recurso." });
     } finally {
         client.release();
     }
@@ -243,13 +243,13 @@ export async function checkout(req: Request, res: Response) {
 
     // Valida os dados de entrada antes de abrir uma conexao com o banco.
     if (!Number.isInteger(recurso_id) || recurso_id <= 0) {
-        return res.status(400).json({ erro: "recurso_id deve ser um inteiro positivo" });
+        return res.status(400).json({ erro: "Escolha um recurso válido." });
     }
     if (typeof responsavel !== "string" || !responsavel.trim()) {
-        return res.status(400).json({ erro: "responsavel e obrigatorio" });
+        return res.status(400).json({ erro: "Informe a equipe ou o profissional responsável." });
     }
     if (typeof procedimento !== "string" || !procedimento.trim()) {
-        return res.status(400).json({ erro: "procedimento e obrigatorio" });
+        return res.status(400).json({ erro: "Informe o procedimento." });
     }
 
     let client: PoolClient;
@@ -257,7 +257,7 @@ export async function checkout(req: Request, res: Response) {
         client = await pool.connect();
     } catch (erro) {
         console.error(erro);
-        return res.status(500).json({ erro: "Nao foi possivel conectar ao banco de dados" });
+        return res.status(500).json({ erro: "Não foi possível conectar ao banco de dados." });
     }
 
     try {
@@ -272,7 +272,7 @@ export async function checkout(req: Request, res: Response) {
 
         if (busca.rows.length === 0) {
             await client.query("ROLLBACK");
-            return res.status(404).json({ erro: "Recurso nao encontrado" });
+            return res.status(404).json({ erro: "Recurso não encontrado." });
         }
 
         // Hidrata o modelo com o estado persistido no banco.
@@ -293,7 +293,7 @@ export async function checkout(req: Request, res: Response) {
             await client.query("ROLLBACK");
             const mensagem = erroDominio instanceof Error
                 ? erroDominio.message
-                : "Recurso indisponivel no momento";
+                : "Recurso indisponível no momento.";
             return res.status(409).json({ erro: mensagem });
         }
 
@@ -329,9 +329,9 @@ export async function checkout(req: Request, res: Response) {
             typeof erro === "object" && erro !== null &&
             "code" in erro && erro.code === "23505"
         ) {
-            return res.status(409).json({ erro: "O recurso ja possui uma reserva ativa" });
+            return res.status(409).json({ erro: "Este recurso já está em uso." });
         }
-        return res.status(500).json({ erro: "Erro ao realizar check-out" });
+        return res.status(500).json({ erro: "Não foi possível registrar a retirada." });
     } finally {
         // Devolve a conexao ao pool mesmo quando a operacao falha.
         client.release();

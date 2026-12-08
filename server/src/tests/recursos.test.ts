@@ -91,7 +91,7 @@ test("edição: patrimônio repetido é recusado com 409", async () => {
   );
 
   assert.equal(res.statusCode, 409);
-  assert.deepEqual(res.body, { erro: "Ja existe um recurso com esse patrimonio" });
+  assert.deepEqual(res.body, { erro: "Já existe um recurso com esse patrimônio." });
 });
 
 test("edição: recurso inexistente responde 404", async () => {

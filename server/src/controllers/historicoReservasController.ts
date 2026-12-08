@@ -104,6 +104,6 @@ export async function listarReservas(
     console.error("Erro ao listar histórico de reservas:", erro);
     res
       .status(500)
-      .json({ erro: "Erro interno ao buscar o histórico de reservas." });
+      .json({ erro: "Não foi possível carregar o histórico." });
   }
 }
