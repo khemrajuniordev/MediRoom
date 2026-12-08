@@ -6,7 +6,7 @@ import { pool } from "../conexao";
 
 interface UsuarioCriadoRow extends QueryResultRow, UsuarioAutenticado {}
 
-function emailValido(email: string): boolean {
+export function emailValido(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
