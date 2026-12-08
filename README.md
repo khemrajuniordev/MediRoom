@@ -10,6 +10,7 @@ Aplicação web para gerenciar a disponibilidade de salas cirúrgicas e controla
 - [Arquitetura e tecnologias](#arquitetura-e-tecnologias)
 - [Estrutura de pastas](#estrutura-de-pastas)
 - [Configuração local](#configuração-local)
+- [Deploy: Supabase e Vercel](#deploy-supabase-e-vercel)
 - [Rotas da API REST](#rotas-da-api-rest)
 - [Testes automatizados](#testes-automatizados)
 - [Cenários de validação (banca)](#cenários-de-validação-banca)
@@ -31,11 +32,14 @@ O MediRoom resolve o gargalo de localização e disponibilidade de ativos críti
 - **Banco de dados:** PostgreSQL (biblioteca `pg`). Check-out e check-in rodam em transação com `SELECT ... FOR UPDATE`, e um índice único impede duas reservas ativas para o mesmo recurso.
 - **Autenticação:** senhas guardadas com hash `scrypt`; sessões com token aleatório, guardado no banco apenas como hash SHA-256 e com validade de 12 horas.
 - **Frontend:** HTML5 semântico (acessível com `<label for="...">`), CSS3 responsivo e TypeScript puro (DOM e `fetch`, sem recarregar a página).
+- **Hospedagem:** banco PostgreSQL no Supabase e aplicação na Vercel (site estático + função serverless para a API).
 
 ## Estrutura de pastas
 
 ```
 MediRoom/
+├── api/
+│   └── index.ts                    # Entrada da Vercel: exporta o app Express como função
 ├── db/
 │   ├── schema.sql                  # Tabelas, chaves e restrições (idempotente)
 │   └── seed.sql                    # Dados de demonstração (idempotente)
@@ -49,6 +53,7 @@ MediRoom/
 │   └── tsconfig.json               # Compilação de ts/ para js/
 ├── server/
 │   ├── src/
+│   │   ├── app.ts                  # App Express (rotas e arquivos estáticos), sem listen()
 │   │   ├── auth/                   # Perfis e hash de senha
 │   │   ├── controllers/            # Lógica de cada rota
 │   │   ├── db/                     # Preparação do banco (setup e bootstrap)
@@ -58,10 +63,12 @@ MediRoom/
 │   │   ├── tests/                  # Testes automatizados
 │   │   ├── conexao.ts              # Pool de conexões com o PostgreSQL
 │   │   ├── testar-db.ts            # Script para testar a conexão com o banco
-│   │   └── server.ts               # Ponto de entrada do servidor Express
+│   │   └── server.ts               # Servidor local: prepara o banco e chama listen()
 │   ├── .env.example                # Modelo de variáveis de ambiente
 │   ├── package.json                # Dependências e scripts do servidor
 │   └── tsconfig.json               # Configuração do TypeScript do servidor
+├── tsconfig.json                   # Compilação do api/ na Vercel
+├── vercel.json                     # Configuração do deploy na Vercel
 └── README.md
 ```
 
@@ -120,12 +127,55 @@ MediRoom/
 
 Se a conexão falhar, confira a senha no `.env`, a porta (padrão 5432) e se o PostgreSQL está ligado.
 
+## Deploy: Supabase e Vercel
+
+Em produção, o banco fica no [Supabase](https://supabase.com) (PostgreSQL gerenciado) e a aplicação na [Vercel](https://vercel.com):
+
+- a pasta `public/` é publicada como site estático;
+- as rotas `/api/*` rodam como função serverless (`api/index.ts`), com o mesmo app Express usado localmente.
+
+Quando o `DATABASE_URL` aponta para um servidor que não é `localhost`, a conexão usa SSL automaticamente.
+
+### 1. Criar o banco no Supabase
+
+1. Crie um projeto no Supabase (região sugerida: South America, São Paulo) e guarde a senha do banco.
+2. No botão **Connect** do projeto, copie duas URIs, trocando `[YOUR-PASSWORD]` pela senha:
+   - **Session pooler** (porta 5432): para preparar o banco a partir do seu computador.
+   - **Transaction pooler** (porta 6543): para a Vercel.
+
+### 2. Criar as tabelas com o Supabase CLI (uma vez)
+
+Faça login no Supabase CLI (abre o navegador) e rode o schema e os dados de demonstração no projeto. `<ref>` é o código do projeto, o mesmo do endereço `https://<ref>.supabase.co`:
+
+```powershell
+npx supabase login
+npx supabase db query --remote=<ref> --file db/schema.sql --yes
+npx supabase db query --remote=<ref> --file db/seed.sql --yes
+```
+
+O primeiro usuário de TI é criado pela tela de login: enquanto o banco não tem nenhum usuário, ela mostra **Criar o primeiro usuário de TI**. Depois disso o botão some, e novos perfis são cadastrados pela TI em **Cadastrar perfil**.
+
+Para criar um usuário direto pelo SQL Editor do Supabase, gere o comando com a senha já em hash (ela é digitada sem aparecer e não fica salva): `npm --prefix server run usuario:sql -- <email> ["Nome"] [TI|ENFERMEIRA|MEDICO]`.
+
+Alternativa sem o CLI: `npm --prefix server run db:setup` com `DATABASE_URL` apontando para a URI do **Session pooler**, que cria tabelas, dados e usuário de TI de uma vez.
+
+### 3. Publicar na Vercel
+
+1. Na Vercel, **Add New › Project** e importe este repositório do GitHub.
+2. Em **Framework Preset** escolha **Other** e deixe **Root Directory** vazio (a raiz do repositório): instalação, pasta publicada e rotas vêm do `vercel.json`.
+3. Em **Environment Variables**, crie `DATABASE_URL` com a URI do **Transaction pooler**.
+4. Clique em **Deploy**, acesse `https://<projeto>.vercel.app` e use **Criar o primeiro usuário de TI** na tela de login.
+
+Cada push na `main` gera um novo deploy. Os deploys de prévia (pull requests) usam as mesmas variáveis, portanto o mesmo banco.
+
 ## Rotas da API REST
 
-Todas as rotas, exceto o login, exigem o cabeçalho `Authorization: Bearer <token>`.
+Todas as rotas, exceto o login e o primeiro acesso, exigem o cabeçalho `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição | Requisito |
 |---|---|---|---|
+| GET | `/api/auth/primeiro-acesso` | Informa se o sistema ainda não tem nenhum usuário (`disponivel`). | Acesso |
+| POST | `/api/auth/primeiro-acesso` | Cria o primeiro usuário de TI (`nome`, `email`, `senha`) e já devolve a sessão. Responde 409 se já existir usuário. | Acesso |
 | POST | `/api/auth/login` | Faz login com `email` e `senha` e devolve o token da sessão. | Acesso |
 | GET | `/api/auth/me` | Retorna o usuário da sessão atual. | Acesso |
 | POST | `/api/auth/logout` | Encerra a sessão atual. | Acesso |

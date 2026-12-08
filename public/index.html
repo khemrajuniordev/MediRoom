@@ -48,7 +48,13 @@
 
       <button type="submit" class="botao botao-primario">Entrar</button>
 
-      <p class="login-rodape">Contas novas são cadastradas pela equipe de TI.</p>
+      <p id="login-rodape-ti" class="login-rodape">Contas novas são cadastradas pela equipe de TI.</p>
+
+      <!-- Primeiro acesso: só aparece enquanto o sistema não tem nenhum usuário -->
+      <div id="primeiro-acesso" class="primeiro-acesso escondido">
+        <p>Nenhum usuário cadastrado ainda.</p>
+        <button id="botao-primeiro-acesso" type="button" class="botao botao-secundario-grande">Criar o primeiro usuário de TI</button>
+      </div>
     </form>
   </section>
 
@@ -59,11 +65,11 @@
     <form id="form-cadastro-usuario" class="cartao login-caixa" aria-labelledby="titulo-cadastro-usuario" novalidate>
       <p class="logo"><span class="logo-marca" aria-hidden="true"><svg class="icone"><use href="#i-recursos"></use></svg></span><span>Medi<strong>Room</strong></span></p>
       <h1 id="titulo-cadastro-usuario">Cadastrar perfil</h1>
-      <p class="login-texto">Escolha o tipo de perfil e informe os dados de acesso.</p>
+      <p id="texto-cadastro-usuario" class="login-texto">Escolha o tipo de perfil e informe os dados de acesso.</p>
 
       <p id="cadastro-aviso" class="aviso escondido" role="alert"></p>
 
-      <div class="campo">
+      <div id="campo-perfil-cadastro" class="campo">
         <label for="usuario-perfil-cadastro">Perfil</label>
         <select id="usuario-perfil-cadastro" name="perfil" required>
           <option value="">Selecione</option>
@@ -95,7 +101,7 @@
         <input id="usuario-senha-confirmar" name="confirmar" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
       </div>
 
-      <button type="submit" class="botao botao-primario">Criar perfil</button>
+      <button id="botao-criar-perfil-enviar" type="submit" class="botao botao-primario">Criar perfil</button>
 
       <p class="login-rodape">
         <button id="botao-voltar-cadastro" type="button" class="botao-texto">Voltar ao sistema</button>

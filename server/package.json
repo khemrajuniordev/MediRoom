@@ -7,7 +7,8 @@
     "start": "tsx src/server.ts",
     "db:setup": "tsx src/db/setup.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/tests/*.test.ts"
+    "test": "tsx --test src/tests/*.test.ts",
+    "usuario:sql": "tsx src/db/gerar-sql-usuario.ts"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

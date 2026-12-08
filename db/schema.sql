@@ -36,3 +36,11 @@ CREATE TABLE IF NOT EXISTS sessoes (
 );
 
 CREATE INDEX IF NOT EXISTS sessoes_expira_em_idx ON sessoes (expira_em);
+
+-- No Supabase, a API automática (PostgREST) expõe o schema public.
+-- Com RLS ligado e sem políticas, essa API não lê nem grava nenhuma linha.
+-- O MediRoom conecta como dono das tabelas (postgres) e não é afetado.
+ALTER TABLE recursos_hospitalares ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reservas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessoes ENABLE ROW LEVEL SECURITY;
