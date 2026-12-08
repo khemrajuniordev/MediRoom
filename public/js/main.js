@@ -22,6 +22,15 @@ const linhaDoTempo = document.getElementById("linha-do-tempo");
 const salasTotal = document.getElementById("salas-total");
 const equipTotal = document.getElementById("equip-total");
 const reservasMaisAntiga = document.getElementById("reservas-mais-antiga");
+const anelSalas = document.getElementById("anel-salas");
+const anelEquip = document.getElementById("anel-equip");
+const anelReservas = document.getElementById("anel-reservas");
+const anelReservasTexto = document.getElementById("anel-reservas-texto");
+// Abas de filtro dos ativos no painel e busca do topo
+const abasAtivos = document.querySelectorAll(".aba");
+const formBuscaGlobal = document.getElementById("form-busca-global");
+const inputBuscaGlobal = document.getElementById("busca-global");
+let filtroAtivos = "todos";
 // Recursos
 const formCadastro = document.getElementById("form-cadastro");
 const inputNome = document.getElementById("cadastro-nome");
@@ -138,6 +147,7 @@ function trocarTela(nome) {
             link.removeAttribute("aria-current");
         }
     }
+    animarTela(escolhida);
     window.scrollTo(0, 0);
 }
 // Os links usam #painel, #recursos... então é só olhar o endereço
@@ -155,13 +165,85 @@ function textoDoErro(erro) {
     }
     return erro.message;
 }
+// ---------- Animações ----------
+// Quem pede menos movimento no sistema vê tudo sem animação
+function menosMovimento() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+// Os itens de um contêiner entram um depois do outro (CSS: .entrada-sequencia)
+function animarEmSequencia(container) {
+    const filhos = Array.from(container.children);
+    filhos.forEach(function (filho, indice) {
+        filho.style.setProperty("--i", String(Math.min(indice, 12)));
+    });
+    container.classList.remove("entrada-sequencia");
+    void container.offsetWidth; // reinicia a animação
+    container.classList.add("entrada-sequencia");
+    // tira a classe no fim, para as atualizações automáticas não animarem de novo
+    window.setTimeout(function () {
+        container.classList.remove("entrada-sequencia");
+    }, 1100);
+}
+function animarTela(tela) {
+    if (!tela) {
+        return;
+    }
+    tela.querySelectorAll(".indicadores, .lista-recursos, .linha-do-tempo, tbody").forEach(animarEmSequencia);
+}
+// Número que conta do valor antigo até o novo (indicadores do painel)
+function animarNumero(elemento, valor) {
+    const inicio = Number(elemento.textContent) || 0;
+    if (inicio === valor || menosMovimento()) {
+        elemento.textContent = String(valor);
+        return;
+    }
+    const comeco = performance.now();
+    const duracao = 600;
+    function passo(agora) {
+        const progresso = Math.min(1, (agora - comeco) / duracao);
+        const suave = 1 - Math.pow(1 - progresso, 3);
+        elemento.textContent = String(Math.round(inicio + (valor - inicio) * suave));
+        if (progresso < 1) {
+            requestAnimationFrame(passo);
+        }
+    }
+    requestAnimationFrame(passo);
+}
+// Mostra um círculo girando no botão enquanto espera o servidor
+async function comCarregando(botao, tarefa) {
+    if (botao) {
+        botao.classList.add("carregando");
+        botao.disabled = true;
+    }
+    try {
+        await tarefa();
+    }
+    finally {
+        if (botao) {
+            botao.classList.remove("carregando");
+            botao.disabled = false;
+        }
+    }
+}
+let timerMensagem;
 function mostrarMensagem(texto, tipo) {
+    window.clearTimeout(timerMensagem);
+    // esconde e mostra de novo para a animação de entrada recomeçar
+    mensagem.className = "mensagem escondido";
+    void mensagem.offsetWidth;
     mensagem.textContent = texto;
     mensagem.className = "mensagem mensagem-" + tipo;
+    // conflito de retirada: a mensagem treme para chamar atenção
+    if (tipo === "erro" && texto.startsWith("Bloqueado")) {
+        mensagem.classList.add("tremer");
+    }
     window.scrollTo(0, 0);
-    // some depois de 6 segundos
-    setTimeout(function () {
-        mensagem.className = "mensagem escondido";
+    // some sozinha depois de 6 segundos, com uma saída suave
+    timerMensagem = window.setTimeout(function () {
+        mensagem.classList.add("saindo");
+        timerMensagem = window.setTimeout(function () {
+            mensagem.className = "mensagem escondido";
+        }, 300);
     }, 6000);
 }
 function formatarData(data) {
@@ -226,6 +308,9 @@ function reservaDoRecurso(recursoId) {
 function criarLinhaReserva(reserva, mostrarDevolucao) {
     const tr = document.createElement("tr");
     const ativa = reserva.status === "ATIVA";
+    if (reservasQueMudaram.has(reserva.id)) {
+        tr.classList.add("mudou");
+    }
     tr.appendChild(criarCelulaRecurso(reserva.recursoNome, reserva.tipo, reserva.patrimonio));
     tr.appendChild(criarCelula(reserva.responsavel));
     tr.appendChild(criarCelula(reserva.procedimento));
@@ -364,14 +449,14 @@ function mostrarIndicadores() {
         }
     }
     // o número fica grande no cartão; o texto "em uso" já está no HTML
-    salasEmUso.textContent = String(salasUso);
+    animarNumero(salasEmUso, salasUso);
     salasDisponiveis.textContent = textoDisponiveis(salasLivres);
-    equipEmUso.textContent = String(equipUso);
+    animarNumero(equipEmUso, equipUso);
     equipDisponiveis.textContent = textoDisponiveis(equipLivres);
     // o número fica vermelho só quando tem algo em uso
     salasEmUso.classList.toggle("tem-uso", salasUso > 0);
     equipEmUso.classList.toggle("tem-uso", equipUso > 0);
-    reservasAtivas.textContent = String(reservasEmAberto().length);
+    animarNumero(reservasAtivas, reservasEmAberto().length);
     // contexto do número: "de 3 em uso"
     salasTotal.textContent = "de " + (salasUso + salasLivres) + " em uso";
     equipTotal.textContent = "de " + (equipUso + equipLivres) + " em uso";
@@ -394,6 +479,17 @@ function mostrarIndicadores() {
     const totalEquip = equipUso + equipLivres;
     barraSalas.style.width = (totalSalas > 0 ? (salasUso / totalSalas) * 100 : 0) + "%";
     barraEquip.style.width = (totalEquip > 0 ? (equipUso / totalEquip) * 100 : 0) + "%";
+    // anel: a parte colorida é a porcentagem em uso (o círculo tem comprimento 100)
+    preencherAnel(anelSalas, totalSalas > 0 ? (salasUso / totalSalas) * 100 : 0);
+    preencherAnel(anelEquip, totalEquip > 0 ? (equipUso / totalEquip) * 100 : 0);
+    const totalRecursos = listaDeRecursos.length;
+    preencherAnel(anelReservas, totalRecursos > 0 ? (abertas.length / totalRecursos) * 100 : 0);
+    anelReservasTexto.textContent = String(abertas.length);
+}
+function preencherAnel(anel, porcentagem) {
+    anel.style.strokeDasharray = porcentagem.toFixed(1) + " 100";
+    // com 0% a ponta arredondada ainda desenharia um ponto: esconde o traço
+    anel.style.opacity = porcentagem > 0 ? "1" : "0";
 }
 // "1 disponível" no singular, "3 disponíveis" no plural
 function textoDisponiveis(quantidade) {
@@ -402,39 +498,61 @@ function textoDisponiveis(quantidade) {
 function mostrarCartoesRecursos() {
     cartoesRecursos.innerHTML = "";
     if (listaDeRecursos.length === 0) {
-        cartoesRecursos.appendChild(criarElemento("p", "", "Nenhum recurso cadastrado."));
+        cartoesRecursos.appendChild(criarElemento("p", "lista-vazia", "Nenhum recurso cadastrado. Cadastre o primeiro em Recursos."));
         return;
     }
-    for (const recurso of listaDeRecursos) {
+    // aba escolhida: todos, só os disponíveis ou só os em uso
+    const filtrados = listaDeRecursos.filter(function (recurso) {
+        if (filtroAtivos === "disponivel") {
+            return recurso.disponivel;
+        }
+        if (filtroAtivos === "em-uso") {
+            return !recurso.disponivel;
+        }
+        return true;
+    });
+    if (filtrados.length === 0) {
+        const texto = filtroAtivos === "em-uso" ? "Nenhum ativo em uso agora." : "Nenhum ativo disponível agora.";
+        cartoesRecursos.appendChild(criarElemento("p", "lista-vazia", texto));
+        return;
+    }
+    for (const recurso of filtrados) {
         const reserva = reservaDoRecurso(recurso.id);
         const emUso = !recurso.disponivel;
         const item = document.createElement("article");
         item.className = emUso ? "item-recurso item-recurso-em-uso" : "item-recurso";
-        // topo: ícone do tipo + etiqueta com bolinha de status
-        const topo = document.createElement("div");
-        topo.className = "item-recurso-topo";
-        const icone = document.createElement("span");
-        icone.className = "item-recurso-icone";
-        icone.appendChild(criarIcone(recurso.tipo === "SALA" ? "sala" : "equipamento"));
-        topo.appendChild(icone);
-        topo.appendChild(criarEtiqueta(emUso ? "em-uso" : "disponivel"));
-        item.appendChild(topo);
-        item.appendChild(criarElemento("p", "item-recurso-nome", recurso.nome));
-        // em uso: quem está com ele e há quanto tempo; livre: patrimônio e tipo
+        if (recursosQueMudaram.has(recurso.id)) {
+            item.classList.add("mudou");
+        }
+        // área de imagem: ícone grande do tipo, com a etiqueta de status no canto
+        const imagem = document.createElement("div");
+        imagem.className = "item-recurso-imagem";
+        imagem.appendChild(criarIcone(recurso.tipo === "SALA" ? "sala" : "equipamento"));
+        imagem.appendChild(criarEtiqueta(emUso ? "em-uso" : "disponivel"));
+        item.appendChild(imagem);
+        const corpo = document.createElement("div");
+        corpo.className = "item-recurso-corpo";
+        corpo.appendChild(criarElemento("p", "item-recurso-nome", recurso.nome));
+        // patrimônio como plaqueta, seguido do tipo
+        const detalhe = criarElemento("p", "item-recurso-detalhe", "");
+        detalhe.appendChild(criarElemento("span", "patrimonio", recurso.patrimonio));
+        detalhe.appendChild(document.createTextNode(" " + nomeDoTipo(recurso.tipo)));
+        corpo.appendChild(detalhe);
+        // em uso: quem está com ele e há quanto tempo; livre: botão para reservar
         if (emUso && reserva) {
-            item.appendChild(criarElemento("p", "item-recurso-detalhe", reserva.responsavel));
+            corpo.appendChild(criarElemento("p", "item-recurso-responsavel", reserva.responsavel));
             const tempo = criarElemento("p", "item-recurso-tempo", "");
             tempo.appendChild(criarIcone("relogio"));
             tempo.appendChild(document.createTextNode("Em uso há " + tempoDesde(reserva.dataRetirada)));
-            item.appendChild(tempo);
-            item.appendChild(criarBotaoCheckin(reserva.id, "Devolver"));
+            corpo.appendChild(tempo);
+            const devolverBotao = criarBotaoCheckin(reserva.id, "Devolver");
+            devolverBotao.classList.add("botao-largo");
+            corpo.appendChild(devolverBotao);
         }
-        else {
-            item.appendChild(criarElemento("p", "item-recurso-detalhe", recurso.patrimonio + " · " + nomeDoTipo(recurso.tipo)));
-            if (!emUso) {
-                item.appendChild(criarBotaoReservar(recurso.id));
-            }
+        else if (!emUso) {
+            corpo.appendChild(criarBotaoReservar(recurso.id));
         }
+        item.appendChild(corpo);
         cartoesRecursos.appendChild(item);
     }
 }
@@ -442,8 +560,9 @@ function mostrarCartoesRecursos() {
 function criarBotaoReservar(recursoId) {
     const botao = document.createElement("button");
     botao.type = "button";
-    botao.className = "botao botao-texto";
-    botao.textContent = "Reservar →";
+    botao.className = "botao botao-secundario botao-largo";
+    botao.appendChild(document.createTextNode("Reservar"));
+    botao.appendChild(criarIcone("seta"));
     botao.addEventListener("click", function () {
         location.hash = "reservas";
         trocarTela("reservas"); // mostra a tela já, para o foco funcionar
@@ -507,7 +626,9 @@ function mostrarTabelaRecursos() {
         const tr = document.createElement("tr");
         // o tipo fica embaixo do nome (o ícone também mostra se é sala ou equipamento)
         tr.appendChild(criarCelulaRecurso(recurso.nome, recurso.tipo, nomeDoTipo(recurso.tipo)));
-        tr.appendChild(criarCelula(recurso.patrimonio));
+        const tdPatrimonio = document.createElement("td");
+        tdPatrimonio.appendChild(criarElemento("span", "patrimonio", recurso.patrimonio));
+        tr.appendChild(tdPatrimonio);
         const tdStatus = document.createElement("td");
         tdStatus.appendChild(criarEtiqueta(recurso.disponivel ? "disponivel" : "em-uso"));
         tr.appendChild(tdStatus);
@@ -522,6 +643,9 @@ function mostrarTabelaRecursos() {
         tr.appendChild(criarCelulaAcoes(recurso));
         if (recurso.id === recursoEmEdicao) {
             tr.classList.add("linha-em-edicao");
+        }
+        if (recursosQueMudaram.has(recurso.id)) {
+            tr.classList.add("mudou");
         }
         tabelaRecursos.appendChild(tr);
     }
@@ -671,7 +795,34 @@ function mostrarHistorico() {
     }
 }
 // ---------- Carregar tudo ----------
+// O que mudou desde o último desenho ganha um destaque rápido (CSS: .mudou)
+let statusRecursos = null;
+let statusReservas = null;
+let recursosQueMudaram = new Set();
+let reservasQueMudaram = new Set();
+function calcularMudancas() {
+    recursosQueMudaram = new Set();
+    reservasQueMudaram = new Set();
+    if (statusRecursos) {
+        for (const recurso of listaDeRecursos) {
+            if (statusRecursos.get(recurso.id) !== recurso.disponivel) {
+                recursosQueMudaram.add(recurso.id);
+            }
+        }
+    }
+    if (statusReservas) {
+        for (const reserva of listaDeReservas) {
+            if (statusReservas.get(reserva.id) !== reserva.status) {
+                reservasQueMudaram.add(reserva.id);
+            }
+        }
+    }
+    statusRecursos = new Map(listaDeRecursos.map((recurso) => [recurso.id, recurso.disponivel]));
+    statusReservas = new Map(listaDeReservas.map((reserva) => [reserva.id, reserva.status]));
+}
+let primeiraCarga = true;
 function desenharTudo() {
+    calcularMudancas();
     mostrarIndicadores();
     mostrarCartoesRecursos();
     mostrarRecentes();
@@ -679,6 +830,9 @@ function desenharTudo() {
     preencherSelectRecursos();
     mostrarAbertas();
     mostrarHistorico();
+    // o destaque vale só para este desenho
+    recursosQueMudaram.clear();
+    reservasQueMudaram.clear();
 }
 // Busca os dados na API e redesenha as 4 telas (sem recarregar a página)
 async function atualizarTela() {
@@ -686,6 +840,11 @@ async function atualizarTela() {
         listaDeRecursos = await buscarRecursos();
         listaDeReservas = await buscarReservas("todas");
         desenharTudo();
+        // na primeira carga os dados chegam depois da tela: anima quando chegam
+        if (primeiraCarga) {
+            primeiraCarga = false;
+            animarTela(document.querySelector(".tela.ativa"));
+        }
     }
     catch (erro) {
         mostrarMensagem("Erro ao conectar com o servidor. Ele está rodando?", "erro");
@@ -704,62 +863,67 @@ setInterval(function () {
 // RF01 - cadastro (e edição, quando um recurso foi escolhido para editar)
 formCadastro.addEventListener("submit", async function (evento) {
     evento.preventDefault();
-    if (recursoEmEdicao !== null) {
+    await comCarregando(botaoCadastro, async function () {
+        if (recursoEmEdicao !== null) {
+            try {
+                const editado = await editarRecurso(recursoEmEdicao, inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
+                sairDaEdicao();
+                mostrarMensagem("Recurso \"" + editado.nome + "\" atualizado com sucesso!", "sucesso");
+                await atualizarTela();
+            }
+            catch (erro) {
+                mostrarMensagem("Não foi possível salvar: " + textoDoErro(erro), "erro");
+            }
+            return;
+        }
         try {
-            const editado = await editarRecurso(recursoEmEdicao, inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
-            sairDaEdicao();
-            mostrarMensagem("Recurso \"" + editado.nome + "\" atualizado com sucesso!", "sucesso");
+            const novo = await cadastrarRecurso(inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
+            mostrarMensagem("Recurso \"" + novo.nome + "\" cadastrado com sucesso!", "sucesso");
+            formCadastro.reset();
             await atualizarTela();
         }
         catch (erro) {
-            mostrarMensagem("Não foi possível salvar: " + textoDoErro(erro), "erro");
+            mostrarMensagem("Não foi possível cadastrar: " + textoDoErro(erro), "erro");
         }
-        return;
-    }
-    try {
-        const novo = await cadastrarRecurso(inputNome.value.trim(), inputPatrimonio.value.trim(), selectTipo.value);
-        mostrarMensagem("Recurso \"" + novo.nome + "\" cadastrado com sucesso!", "sucesso");
-        formCadastro.reset();
-        await atualizarTela();
-    }
-    catch (erro) {
-        mostrarMensagem("Não foi possível cadastrar: " + textoDoErro(erro), "erro");
-    }
+    });
 });
 // RF02 - retirada
 formCheckout.addEventListener("submit", async function (evento) {
     evento.preventDefault();
     const recursoId = Number(selectRecurso.value);
-    try {
-        const resposta = await fazerCheckout(recursoId, inputResponsavel.value.trim(), inputProcedimento.value.trim());
-        if (resposta.ok) {
-            mostrarMensagem("Retirada registrada com sucesso!", "sucesso");
-            formCheckout.reset();
-            await atualizarTela();
-            return;
-        }
-        // 409 = recurso já está em uso. Mostra quem está com ele (auditoria)
-        if (resposta.status === 409) {
-            await atualizarTela();
-            const reservaAtual = reservaDoRecurso(recursoId);
-            if (reservaAtual) {
-                mostrarMensagem("Bloqueado: este recurso já está em uso por " + reservaAtual.responsavel +
-                    " (" + reservaAtual.procedimento + ") desde " + formatarData(reservaAtual.dataRetirada) + ".", "erro");
+    await comCarregando(formCheckout.querySelector("button[type=submit]"), async function () {
+        try {
+            const resposta = await fazerCheckout(recursoId, inputResponsavel.value.trim(), inputProcedimento.value.trim());
+            if (resposta.ok) {
+                mostrarMensagem("Retirada registrada com sucesso!", "sucesso");
+                formCheckout.reset();
+                await atualizarTela();
+                return;
             }
-            else {
-                mostrarMensagem("Bloqueado: " + (await lerErro(resposta)), "erro");
+            // 409 = recurso já está em uso. Mostra quem está com ele (auditoria)
+            if (resposta.status === 409) {
+                await atualizarTela();
+                const reservaAtual = reservaDoRecurso(recursoId);
+                if (reservaAtual) {
+                    mostrarMensagem("Bloqueado: este recurso já está em uso por " + reservaAtual.responsavel +
+                        " (" + reservaAtual.procedimento + ") desde " + formatarData(reservaAtual.dataRetirada) + ".", "erro");
+                }
+                else {
+                    mostrarMensagem("Bloqueado: " + (await lerErro(resposta)), "erro");
+                }
+                return;
             }
-            return;
+            mostrarMensagem("Não foi possível fazer a retirada: " + (await lerErro(resposta)), "erro");
         }
-        mostrarMensagem("Não foi possível fazer a retirada: " + (await lerErro(resposta)), "erro");
-    }
-    catch (erro) {
-        mostrarMensagem("Erro ao conectar com o servidor.", "erro");
-    }
+        catch (erro) {
+            mostrarMensagem("Erro ao conectar com o servidor.", "erro");
+        }
+    });
 });
 // RF03 - devolução
 async function devolver(reservaId, botao) {
     botao.disabled = true; // evita clicar duas vezes
+    botao.classList.add("carregando");
     try {
         await fazerCheckin(reservaId);
         mostrarMensagem("Devolução registrada! Recurso disponível novamente.", "sucesso");
@@ -767,9 +931,31 @@ async function devolver(reservaId, botao) {
     }
     catch (erro) {
         mostrarMensagem("Não foi possível fazer o check-in: " + textoDoErro(erro), "erro");
+        botao.classList.remove("carregando");
         botao.disabled = false;
     }
 }
+// Abas do painel: Todos, Disponíveis, Em uso (não chamam a API)
+abasAtivos.forEach(function (aba) {
+    aba.addEventListener("click", function () {
+        filtroAtivos = aba.dataset.filtro || "todos";
+        abasAtivos.forEach(function (outra) {
+            const escolhida = outra === aba;
+            outra.classList.toggle("ativa", escolhida);
+            outra.setAttribute("aria-pressed", String(escolhida));
+        });
+        mostrarCartoesRecursos();
+        animarEmSequencia(cartoesRecursos);
+    });
+});
+// Busca do topo: leva para Recursos já filtrado
+formBuscaGlobal.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    buscaRecurso.value = inputBuscaGlobal.value.trim();
+    location.hash = "recursos";
+    trocarTela("recursos");
+    mostrarTabelaRecursos();
+});
 // Buscas e filtros (só redesenham a tabela, sem chamar a API)
 buscaRecurso.addEventListener("input", mostrarTabelaRecursos);
 filtroTipo.addEventListener("change", mostrarTabelaRecursos);
@@ -909,16 +1095,18 @@ formLogin.addEventListener("submit", async function (evento) {
         erroNoCampo(loginAviso, loginSenha, "Informe sua senha.");
         return;
     }
-    try {
-        const usuario = await fazerLogin(email, senha);
-        formLogin.reset();
-        entrarNoSistema(usuario);
-    }
-    catch (erro) {
-        erroNoCampo(loginAviso, loginSenha, textoDoErro(erro));
-        loginEmail.classList.add("campo-invalido");
-        loginSenha.value = "";
-    }
+    await comCarregando(formLogin.querySelector("button[type=submit]"), async function () {
+        try {
+            const usuario = await fazerLogin(email, senha);
+            formLogin.reset();
+            entrarNoSistema(usuario);
+        }
+        catch (erro) {
+            erroNoCampo(loginAviso, loginSenha, textoDoErro(erro));
+            loginEmail.classList.add("campo-invalido");
+            loginSenha.value = "";
+        }
+    });
 });
 // ---------- Cadastro de usuário ----------
 formCadastroUsuario.addEventListener("submit", async function (evento) {
