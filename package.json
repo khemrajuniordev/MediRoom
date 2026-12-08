@@ -1,0 +1,9 @@
+{
+  "name": "mediroom",
+  "private": true,
+  "description": "Raiz do deploy na Vercel. O servidor e as dependências ficam em server/ (instaladas pelo installCommand do vercel.json).",
+  "scripts": {
+    "dev": "npm --prefix server run dev",
+    "test": "npm --prefix server test"
+  }
+}
